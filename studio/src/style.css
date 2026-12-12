@@ -5,17 +5,17 @@
   font-display: swap;
 }
 :root {
-  font:
-    14px/1.5 Inter,
-    system-ui,
-    sans-serif;
+  --sans: Inter, system-ui, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  font-family: var(--sans);
+  line-height: 1.5;
   color: #202824;
   --soft: #68736f;
   --pale: #f6f7f5;
   --line: #e2e6e2;
   --ink: #14574b;
   --mint: #e0eee8;
-  --paper: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+  --paper: 'Source Serif 4', Georgia, 'Times New Roman', 'Songti SC', SimSun, serif;
 }
 * {
   box-sizing: border-box;
@@ -51,7 +51,7 @@ button {
   padding: 6px 9px;
   justify-content: center;
   font-weight: 500;
-  font-size: 13px;
+  font-size: 0.8125rem;
   line-height: 1.35;
   border-radius: 7px;
   transition:
@@ -108,7 +108,7 @@ button svg {
 }
 small,
 .saved {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--soft);
 }
 .shell {
@@ -147,7 +147,7 @@ small,
 .crumb {
   min-width: 0;
   color: var(--soft);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .crumb strong {
   color: #2d3733;
@@ -160,7 +160,7 @@ small,
   margin-right: 6px;
 }
 .preview {
-  font-size: 11px;
+  font-size: 0.6875rem;
   letter-spacing: 0.02em;
   padding: 3px 7px;
   color: #7c5321;
@@ -229,7 +229,7 @@ aside {
   text-transform: uppercase;
   letter-spacing: 0.12em;
   font-weight: 650;
-  font-size: 10.5px;
+  font-size: 0.65625rem;
   color: var(--soft);
 }
 .caption {
@@ -238,7 +238,7 @@ aside {
 .navItem {
   justify-content: flex-start;
   text-align: left;
-  font-size: 12.7px;
+  font-size: 0.79375rem;
   padding: 9px 10px;
   gap: 9px;
   color: #444f49;
@@ -272,12 +272,12 @@ aside {
   font-weight: 450;
 }
 .history {
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 450;
   align-items: baseline;
 }
 .history small {
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 600;
 }
 .here small {
@@ -299,7 +299,7 @@ aside .spacer {
 }
 .paneHeader button {
   color: var(--soft);
-  font-size: 12px;
+  font-size: 0.75rem;
   padding: 5px 6px;
 }
 .paneHeader > svg {
@@ -307,7 +307,7 @@ aside .spacer {
 }
 .paneHeader .version,
 .version {
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: #48645a;
   gap: 2px;
   background: #f0f3f0;
@@ -361,7 +361,7 @@ aside .spacer {
   justify-content: center;
   gap: 12px;
   color: #737e77;
-  font-size: 11px;
+  font-size: 0.6875rem;
   margin: 0 0 20px;
 }
 .example:before,
@@ -380,27 +380,27 @@ aside .spacer {
 .message p {
   white-space: pre-wrap;
   margin: 10px 0;
-  font-size: 14.5px;
+  font-size: 0.90625rem;
 }
 .byline {
-  font-size: 13px;
+  font-size: 0.8125rem;
   gap: 9px;
 }
 .byline small {
-  font-size: 11px;
+  font-size: 0.6875rem;
 }
 .byline .logo,
 .face {
   height: 25px;
   width: 25px;
-  font-size: 19px;
+  font-size: 1.1875rem;
   border-radius: 8px;
 }
 .face {
   border-radius: 50%;
   color: #704f37;
   background: #eee1d5;
-  font: 600 11px Inter;
+  font: 600 0.6875rem Inter;
   padding: 0;
 }
 .human {
@@ -427,7 +427,7 @@ aside .spacer {
   border: 1px solid #e2ebe5;
   color: var(--ink);
   text-align: center;
-  font: italic 19px/1.7 var(--paper);
+  font: italic 1.1875rem/1.7 var(--paper);
   padding: 10px;
   border-radius: 9px;
 }
@@ -437,7 +437,7 @@ aside .spacer {
   margin-top: 13px;
 }
 .actions button {
-  font-size: 12px;
+  font-size: 0.75rem;
   gap: 5px;
   color: var(--soft);
   padding: 5px 8px;
@@ -471,7 +471,7 @@ aside .spacer {
   width: 100%;
   resize: none;
   outline: none;
-  font-size: 14px;
+  font-size: 0.875rem;
   padding: 3px 4px;
   display: block;
   background: none;
@@ -481,7 +481,7 @@ aside .spacer {
 }
 .composer button:not(.arrow) {
   color: var(--soft);
-  font-size: 12px;
+  font-size: 0.75rem;
   padding: 5px;
 }
 .composer .arrow {
@@ -495,7 +495,7 @@ aside .spacer {
   height: 19px;
 }
 .composer small {
-  font-size: 11px;
+  font-size: 0.6875rem;
 }
 .citation,
 .quote {
@@ -505,7 +505,7 @@ aside .spacer {
   padding: 7px 10px;
   margin: 8px 0;
   color: var(--ink);
-  font-size: 12px;
+  font-size: 0.75rem;
   justify-content: flex-start;
   overflow-wrap: anywhere;
 }
@@ -531,7 +531,7 @@ aside .spacer {
 }
 .tabs button,
 .smallNav button {
-  font-size: 12px;
+  font-size: 0.75rem;
   padding: 12px 4px 10px;
   border-radius: 0;
   border-bottom: 2px solid transparent;
@@ -565,7 +565,7 @@ aside .spacer {
 .paper .kicker {
   font-family: Inter;
   color: #597469;
-  font-size: 10px;
+  font-size: 0.625rem;
 }
 .kicker span {
   margin: 0 4px;
@@ -625,7 +625,7 @@ aside .spacer {
 .notice,
 .selection,
 .formatMsg {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--soft);
 }
 .hint {
@@ -643,7 +643,7 @@ aside .spacer {
 }
 .selection button,
 .notice button {
-  font-size: 12px;
+  font-size: 0.75rem;
   background: white;
 }
 .focused {
@@ -665,11 +665,11 @@ aside .spacer {
 .tools {
   gap: 6px;
   flex-wrap: wrap;
-  font-size: 12px;
+  font-size: 0.75rem;
   margin-bottom: 12px;
 }
 .tools button {
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 dialog {
   width: min(540px, 94vw);
@@ -689,7 +689,7 @@ dialog header,
   justify-content: space-between;
 }
 dialog header {
-  font-size: 17px;
+  font-size: 1.0625rem;
   margin-bottom: 18px;
 }
 dialog p,
@@ -707,7 +707,7 @@ dialog section {
   padding-top: 12px;
 }
 dialog label {
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 550;
 }
 dialog textarea,
@@ -720,14 +720,14 @@ dialog input {
   font-weight: 400;
   margin: 6px 0 12px;
   resize: vertical;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .end {
   justify-content: flex-end;
   margin-top: 16px;
 }
 .editBlock .line {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--soft);
 }
 ins,
@@ -751,7 +751,7 @@ del {
   overflow-wrap: anywhere;
 }
 .blank h2 {
-  font: 600 24px var(--paper);
+  font: 600 1.5rem var(--paper);
 }
 .toast {
   position: fixed;
@@ -785,7 +785,7 @@ del {
     padding: 16px;
   }
   .message p {
-    font-size: 14px;
+    font-size: 0.875rem;
   }
 }
 @media (max-width: 955px) {
@@ -881,7 +881,7 @@ del {
 }
 /* Comfortable reading scale across the discussion and the draft. */
 .message p {
-  font-size: 16px;
+  font-size: 1rem;
   line-height: 1.58;
 }
 .caption,
@@ -893,26 +893,26 @@ del {
 .history small,
 .preview,
 .example {
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .caption {
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   letter-spacing: 0.08em;
 }
 .navItem,
 .paneHeader strong,
 .byline,
 .composer textarea {
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .history,
 .actions button,
 .tabs button,
 .composer button:not(.arrow) {
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .paper small {
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .rule small {
   text-transform: none;
@@ -920,10 +920,246 @@ del {
 }
 @media (max-width: 530px) {
   .actions button {
-    font-size: 12px;
+    font-size: 0.75rem;
     padding-inline: 5px;
   }
   .paper h1 {
     font-size: 1.65em;
   }
+}
+
+body {
+  font-size: 0.875rem;
+}
+.displayControls {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+  position: relative;
+}
+.displayControls button {
+  color: #41544d;
+  min-height: 34px;
+}
+.displayControls .aa {
+  font: 600 18px var(--paper);
+  letter-spacing: -0.04em;
+}
+.displayControls button[aria-expanded='true'],
+.fontOptions button[aria-pressed='true'] {
+  color: var(--ink);
+  background: var(--mint);
+}
+.fontBox {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 5;
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 14px;
+  padding: 18px;
+  width: min(330px, calc(100vw - 24px));
+  max-height: calc(100dvh - 74px);
+  overflow: auto;
+  box-shadow:
+    0 12px 38px #1427211a,
+    0 2px 8px #1427210d;
+}
+.fontBox strong {
+  font-weight: 600;
+}
+.fontBox output {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  font-weight: 600;
+}
+.sizeRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 18px;
+}
+.sizeRow input {
+  min-width: 0;
+  flex: 1;
+  accent-color: var(--ink);
+}
+.sizeRow button,
+.fontOptions button {
+  border: 1px solid var(--line);
+}
+.fontOptions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  margin: 10px 0;
+}
+.fontOptions button {
+  min-height: 42px;
+  font-size: 0.9rem;
+  gap: 4px;
+}
+.fontOptions button[aria-pressed='true'] {
+  border-color: #85afa1;
+}
+.fontBox small {
+  display: block;
+  margin-top: 5px;
+}
+.fontBox .reset {
+  padding-left: 0;
+  color: var(--ink);
+}
+[data-reading='Sans serif'] .paper,
+[data-face='Sans serif'] {
+  font-family: var(--sans);
+}
+[data-reading='Serif'] :is(.message p:not(.formula), .composer textarea, .formatMsg),
+[data-face='Serif'] {
+  font-family: var(--paper);
+}
+[data-reading='Monospace'] :is(.message p:not(.formula), .composer textarea, .formatMsg, .paper),
+[data-face='Monospace'] {
+  font-family: var(--mono);
+}
+:lang(zh) .paper h1 {
+  letter-spacing: 0;
+}
+:lang(zh) .message p {
+  line-height: 1.8;
+}
+:lang(zh) .caption,
+:lang(zh) .paper .kicker {
+  letter-spacing: 0.045em;
+}
+.fraction {
+  max-width: 100%;
+}
+.export,
+.saved,
+.preview {
+  flex-shrink: 0;
+}
+@media (max-width: 1150px) {
+  .top {
+    gap: 8px;
+  }
+  .crumb > span,
+  .crumb > svg {
+    display: none;
+  }
+}
+@media (max-width: 955px) {
+  .fontBox {
+    position: fixed;
+    top: 50px;
+    right: 12px;
+  }
+  .top .spacer {
+    min-width: 0;
+  }
+  .crumb {
+    overflow: hidden;
+  }
+}
+@media (max-width: 600px) {
+  .export span {
+    display: none;
+  }
+  .export {
+    width: 34px;
+    height: 34px;
+  }
+  .displayControls button {
+    padding-inline: 7px;
+  }
+  .smallNav button {
+    padding-inline: 6px;
+  }
+  .top {
+    gap: 5px;
+  }
+  .paneHeader {
+    gap: 3px;
+  }
+  .paneHeader strong {
+    font-size: min(0.875rem, 4vw);
+  }
+  .doc .paneHeader > svg {
+    display: none;
+  }
+  .actions {
+    row-gap: 4px;
+  }
+  .human .byline {
+    padding-right: 85px;
+  }
+  .composer .line {
+    gap: 3px;
+    flex-wrap: wrap;
+  }
+  .composer .quote {
+    flex-wrap: nowrap;
+  }
+  .composer .line small {
+    font-size: min(0.75rem, 3.6vw);
+  }
+  .tabs {
+    gap: 8px;
+  }
+  .tabs button {
+    font-size: min(0.8125rem, 4vw);
+  }
+}
+@media (max-width: 380px) {
+  .crumb {
+    display: none;
+  }
+  .fontOptions button {
+    font-size: 0.79rem;
+  }
+  .paneHeader button {
+    padding-inline: 4px;
+  }
+  .brand {
+    gap: 6px;
+  }
+  .doc .paneHeader strong {
+    max-width: 28vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+dialog .consent {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+dialog .consent input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--green);
+}
+.runText,
+.formatMsg {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.runText {
+  font-size: 0.875rem;
+  background: #f6f6f2;
+  color: #293a35;
+  padding: 12px;
+  line-height: 1.6;
+}
+.runError {
+  color: #913920;
+  font-size: 0.875rem;
+}
+.top > .preview {
+  white-space: nowrap;
+  flex-shrink: 0;
 }

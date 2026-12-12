@@ -1,9 +1,19 @@
 export type Target = { version: string; block: string; quote: string; start: number }
 export type Block = { id: string; name: string; text: string; kind: 'rule' | 'text' }
 export type Spec = { id: string; title: string; blocks: Block[]; change: string; at: string }
-export type Message = {
+type Run = {
+  runId?: string
+  pending?: boolean
+  failure?: string
+  finished?: string
+  model?: string
+  tokens?: number
+}
+export type Message = Run & {
+  replyTo?: string
   id: string
   role: 'Expert' | 'Researcher'
+  opening?: 'en' | 'zh'
   body: string
   at: string
   version: string
@@ -11,7 +21,9 @@ export type Message = {
   sample?: boolean
   channel: 'theory' | 'format'
 }
-export type Check = {
+export type Check = Run & {
+  output?: string
+  audit?: { ok: boolean; detail: string }
   id: string
   version: string
   message: string
@@ -20,6 +32,7 @@ export type Check = {
   at: string
 }
 export type Branch = {
+  customName?: boolean
   id: string
   name: string
   parent?: string
@@ -37,7 +50,11 @@ export const uid = () => crypto.randomUUID()
 export const now = () => new Date().toISOString()
 const drafts = () => ({ theory: { text: '' }, format: { text: '' } })
 export const latest = (b: Branch) => b.versions[b.versions.length - 1]
-export function empty(name: string): Branch {
+export function empty(
+  name: string,
+  question = 'Research question',
+  change = 'Initial specification',
+): Branch {
   return {
     id: uid(),
     name,
@@ -49,9 +66,9 @@ export function empty(name: string): Branch {
       {
         id: uid(),
         title: name,
-        change: 'Initial specification',
+        change,
         at: now(),
-        blocks: [{ id: uid(), name: 'Research question', text: '', kind: 'text' }],
+        blocks: [{ id: uid(), name: question, text: '', kind: 'text' }],
       },
     ],
   }
@@ -69,7 +86,7 @@ export function fork(b: Branch, name: string, version: string, message?: string)
     name,
     parent: b.id,
     forkAt: message ?? version,
-    messages,
+    messages: messages.map((m) => (m.pending ? { ...m, pending: false } : m)),
     versions,
     drafts: drafts(),
     checks: [],

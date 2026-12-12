@@ -11,7 +11,6 @@ import {
   Copy,
   Download,
   FileText,
-  FlaskConical,
   GitBranch,
   GitCompare,
   GitFork,
@@ -32,28 +31,24 @@ import {
   X,
 } from 'lucide-react'
 import type { Branch, Block, Check, Lab, Message, Spec, Target } from './model.ts'
-import {
-  appendSpec,
-  empty,
-  exportBranch,
-  fork,
-  key,
-  latest,
-  now,
-  reviewPacket,
-  seed,
-  uid,
-} from './model.ts'
+import { appendSpec, exportBranch, fork, key, latest, now, reviewPacket, seed, uid } from './model.ts'
 import '@fontsource/source-serif-4/latin-400.css'
 import '@fontsource/source-serif-4/latin-600.css'
+import { Language, useText, localizedExamples } from './locale.ts'
+import { Preferences, usePreferences } from './preferences.tsx'
 import './style.css'
+import { NewProject } from './NewProject.tsx'
+
+import { CloudPanel } from './CloudPanel.tsx'
+import { type Connection, CloudError, persist, run } from './workspace.ts'
+import { requestFor, applyOutcome } from './runs.ts'
 
 type Channel = 'theory' | 'format'
 type Dialog =
   | { type: 'new' | 'fork' | 'rename'; version?: string; message?: string }
   | { type: 'edit'; spec: Spec }
   | { type: 'verify'; message: Message; mode: Check['mode'] }
-  | { type: 'about' | 'versions' | 'jobs' | 'compare' | 'comments' | 'paste' }
+  | { type: 'cloud' | 'about' | 'versions' | 'jobs' | 'compare' | 'comments' | 'paste' }
 const Icon = ({ label, on, children }: { label: string; on: () => void; children: React.ReactNode }) => (
   <button className="icon" title={label} aria-label={label} onClick={on}>
     {children}
@@ -85,6 +80,7 @@ function Modal({
   close: () => void
   children: React.ReactNode
 }) {
+  const t = useText()
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     ref.current?.showModal()
@@ -93,7 +89,7 @@ function Modal({
     <dialog ref={ref} onCancel={close}>
       <header>
         <strong>{title}</strong>
-        <Icon label="Close" on={close}>
+        <Icon label={t('Close')} on={close}>
           <X />
         </Icon>
       </header>
@@ -103,6 +99,7 @@ function Modal({
 }
 
 function DocBlock({ block, number, show }: { block: Block; number: number; show: boolean }) {
+  const t = useText()
   const [premise, ...rest] = block.text.split('\n')
   return (
     <div className={'block ' + block.kind} data-block={block.id}>
@@ -119,7 +116,7 @@ function DocBlock({ block, number, show }: { block: Block; number: number; show:
           <h3>
             <span>{number}.</span> {block.name}
           </h3>
-          <p>{block.text || 'Use Edit to write this section.'}</p>
+          <p>{block.text || t('Use Edit to write this section.')}</p>
         </>
       )}
     </div>
@@ -127,6 +124,7 @@ function DocBlock({ block, number, show }: { block: Block; number: number; show:
 }
 
 function SpecEditor({ base, save }: { base: Spec; save: (spec: Spec) => void }) {
+  const t = useText()
   const [doc, setDoc] = useState({ ...base, change: '' })
   const edit = (i: number, delta: Partial<Block>) =>
     setDoc({ ...doc, blocks: doc.blocks.map((b, j) => (j === i ? { ...b, ...delta } : b)) })
@@ -145,33 +143,35 @@ function SpecEditor({ base, save }: { base: Spec; save: (spec: Spec) => void }) 
     <form
       onSubmit={(e) => {
         e.preventDefault()
-        if (valid) save({ ...doc, change: doc.change.trim() || 'Edited specification' })
+        if (valid) save({ ...doc, change: doc.change.trim() || t('Edited specification') })
       }}
     >
       <label>
-        Title
+        {t('Title')}
         <input required value={doc.title} onChange={(e) => setDoc({ ...doc, title: e.target.value })} />
       </label>
       {doc.blocks.map((b, i) => (
         <section className="editBlock" key={b.id}>
           <div className="line">
-            <span>{b.kind === 'rule' ? 'Rule · premise on line 1, conclusion below' : 'Section'}</span>
+            <span>
+              {b.kind === 'rule' ? t('Rule · premise on line 1, conclusion below') : t('Section')}
+            </span>
             <button
               type="button"
               onClick={() => setDoc({ ...doc, blocks: doc.blocks.filter((x) => x.id !== b.id) })}
             >
-              Remove
+              {t('Remove')}
             </button>
           </div>
           <input
-            aria-label="Block title"
-            placeholder="Name"
+            aria-label={t('Block title')}
+            placeholder={t('Name')}
             value={b.name}
             onChange={(e) => edit(i, { name: e.target.value })}
           />
           <textarea
             rows={3}
-            placeholder="Unicode text"
+            placeholder={t('Unicode text')}
             value={b.text}
             onChange={(e) => edit(i, { text: e.target.value })}
           />
@@ -179,31 +179,56 @@ function SpecEditor({ base, save }: { base: Spec; save: (spec: Spec) => void }) 
       ))}
       <div className="tools">
         <button type="button" onClick={() => add('text')}>
-          <Plus /> Section
+          <Plus /> {t('Section')}
         </button>
         <button type="button" onClick={() => add('rule')}>
-          <Plus /> Rule
+          <Plus /> {t('Rule')}
         </button>
       </div>
       <label>
-        Version note
+        {t('Version note')}
         <input
-          placeholder="Summarize this change"
+          placeholder={t('Summarize this change')}
           value={doc.change}
           onChange={(e) => setDoc({ ...doc, change: e.target.value })}
         />
       </label>
       <div className="end">
         <button className="primary" disabled={!valid}>
-          Save new version
+          {t('Save new version')}
         </button>
       </div>
     </form>
   )
 }
 
-function App() {
-  const [lab, setLab] = useState(initial)
+function Root() {
+  const prefs = usePreferences()
+  const [cloud, change] = useState<Connection>()
+  return (
+    <Language.Provider value={prefs.settings.lang}>
+      <App key={cloud?.alias ?? 'local'} {...prefs} cloud={cloud} switchCloud={change} />
+    </Language.Provider>
+  )
+}
+function App({
+  cloud,
+  switchCloud,
+  ...prefs
+}: ReturnType<typeof usePreferences> & {
+  cloud?: Connection
+  switchCloud: (value?: Connection) => void
+}) {
+  const zh = prefs.settings.lang === 'zh'
+  const example = localizedExamples(prefs.settings.lang)
+  const t = useText()
+  const [lab, setLab] = useState(() => cloud?.lab ?? initial())
+  const latestLab = useRef(lab)
+  const writes = useRef(Promise.resolve())
+  const [saving, setSaving] = useState(false)
+  const jobs = useRef(new Set<string>())
+  const abort = useRef(new AbortController())
+  useEffect(() => () => abort.current.abort(), [])
   const [mobile, setMobile] = useState<'chat' | 'doc' | 'tree'>('chat')
   const [left, setLeft] = useState(true),
     [right, setRight] = useState(true)
@@ -218,17 +243,49 @@ function App() {
   const chat = useRef<HTMLDivElement>(null),
     paper = useRef<HTMLDivElement>(null)
   const b = lab.branches.find((x) => x.id === lab.active)!
-  const spec = b.versions.find((x) => x.id === version) ?? latest(b)
+  const spec = example.spec(b.versions.find((x) => x.id === version) ?? latest(b))
   const idx = (v: string) => b.versions.findIndex((s) => s.id === v) + 1
   const current = spec.id === latest(b).id
-  const previous = b.versions[idx(spec.id) - 2]
+  const previous = idx(spec.id) > 1 ? example.spec(b.versions[idx(spec.id) - 2]) : undefined
   const comments = b.messages.filter((m) => m.target)
-  const branchLabel = (id: string) => lab.branches.find((x) => x.id === id)?.name
-  const update = (next: Lab) => {
+
+  useEffect(() => {
+    if (!cloud || (!saving && !error)) return
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault()
+      e.returnValue = true
+    }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [cloud, saving, error])
+
+  const update = (next: Lab, draftOnly = false) => {
+    if (cloud) {
+      const data = draftOnly ? next : { ...next, revision: uid() }
+      latestLab.current = data
+      setLab(data)
+      if (draftOnly) return
+      setSaving(true)
+      const write = (writes.current = writes.current.then(() => persist(cloud, data)))
+      write.then(
+        () => {
+          if (writes.current === write) setSaving(false)
+        },
+        (e) => {
+          setSaving(false)
+          fail(
+            e instanceof CloudError && e.status === 409
+              ? t('Changed in another tab. Export this branch if needed, then reload.')
+              : t('Storage unavailable. Export to keep your work.'),
+          )
+        },
+      )
+      return
+    }
     try {
       const saved = localStorage.getItem(key)
       if (saved && JSON.parse(saved).revision !== lab.revision) {
-        fail('Changed in another tab. Export this branch if needed, then reload.')
+        fail(t('Changed in another tab. Export this branch if needed, then reload.'))
         return
       }
       const data = { ...next, revision: uid() }
@@ -237,11 +294,55 @@ function App() {
       setLab(data)
     } catch {
       setLab(next)
-      fail('Storage unavailable. Export to keep your work.')
+      fail(t('Storage unavailable. Export to keep your work.'))
     }
   }
+  useEffect(() => {
+    if (!cloud) return
+    const { signal } = abort.current
+    for (const branch of lab.branches) {
+      for (const item of [...branch.messages, ...branch.checks]) {
+        const id = item.runId ?? item.id
+        if (!item.pending || jobs.current.has(id)) continue
+        jobs.current.add(id)
+        void writes.current
+          .then(async () => {
+            const request = requestFor(branch, item)
+            const job = await run(cloud.token, request, signal).catch((e) => ({
+              status: 'failed' as const,
+              reason:
+                e instanceof CloudError
+                  ? e.status === 429
+                    ? zh
+                      ? '已达到今日上限'
+                      : 'Daily job limit reached'
+                    : e.status === 413
+                      ? zh
+                        ? '请求过长，请缩短问题或文档'
+                        : 'Request too large. Shorten the question or document.'
+                      : e.message
+                  : zh
+                    ? '连接中断'
+                    : 'Connection lost',
+            }))
+            if (signal.aborted) return
+            const current = latestLab.current
+            update({
+              ...current,
+              branches: current.branches.map((x) =>
+                x.id === branch.id ? applyOutcome(x, item.id, job) : x,
+              ),
+            })
+          })
+          .catch(() => fail(t('Storage unavailable. Export to keep your work.')))
+      }
+    }
+  }, [lab, cloud])
   const patch = (delta: Partial<Branch>) =>
-    update({ ...lab, branches: lab.branches.map((x) => (x.id === b.id ? { ...x, ...delta } : x)) })
+    update(
+      { ...lab, branches: lab.branches.map((x) => (x.id === b.id ? { ...x, ...delta } : x)) },
+      Object.keys(delta).every((k) => k === 'drafts'),
+    )
   const choose = (id: string, add?: Branch) => {
     update({ ...lab, active: id, branches: add ? [...lab.branches, add] : lab.branches })
     setVersion('')
@@ -253,8 +354,8 @@ function App() {
   }
   useEffect(() => {
     if (tip) {
-      const t = setTimeout(() => notify(''), 3000)
-      return () => clearTimeout(t)
+      const timer = setTimeout(() => notify(''), 3000)
+      return () => clearTimeout(timer)
     }
   }, [tip])
   useEffect(() => {
@@ -304,15 +405,41 @@ function App() {
     } else setMobile('chat')
     requestAnimationFrame(() => document.getElementById(ch)?.focus())
   }
+  const waiting = (ch: Channel) => b.messages.some((m) => m.channel === ch && m.pending)
+  function pending(m: Message) {
+    if (m.pending && m.opening)
+      return <small role="status">{t('Preparing the project overview and first question…')}</small>
+    if (m.pending) return <small role="status">{zh ? '正在生成…' : 'Working…'}</small>
+    if (m.failure)
+      return (
+        <div className="runError">
+          {m.failure}{' '}
+          <button
+            disabled={waiting(m.channel)}
+            onClick={() =>
+              patch({
+                messages: b.messages.map((x) =>
+                  x.id === m.id ? { ...x, pending: true, runId: uid(), failure: undefined } : x,
+                ),
+              })
+            }
+          >
+            {zh ? '重试' : 'Retry'}
+          </button>
+        </div>
+      )
+    return null
+  }
   function send(channel: Channel, pasted?: string) {
     const d = b.drafts[channel]
     const body = (pasted ?? d.text).trim()
-    if (!body) return
+    if (!body || (!pasted && waiting(channel))) return
     const target = pasted ? undefined : d.target
     const m: Message = {
       id: uid(),
       at: now(),
       body,
+      pending: cloud && !pasted ? true : undefined,
       role: pasted ? 'Researcher' : 'Expert',
       channel,
       target,
@@ -338,7 +465,7 @@ function App() {
             <span>
               v{idx(d.target.version)} · {d.target.quote}
             </span>
-            <Icon label="Remove quote" on={() => draft(ch, { target: undefined })}>
+            <Icon label={t('Remove quote')} on={() => draft(ch, { target: undefined })}>
               <X />
             </Icon>
           </div>
@@ -349,7 +476,7 @@ function App() {
           value={d.text}
           onChange={(e) => draft(ch, { text: e.target.value })}
           placeholder={
-            ch === 'theory' ? 'Add a question or design note…' : 'Add a layout or notation note…'
+            ch === 'theory' ? t('Add a question or design note…') : t('Add a layout or notation note…')
           }
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -360,18 +487,26 @@ function App() {
         />
         <div className="line">
           {ch === 'theory' ? (
-            <button onClick={() => open({ type: 'paste' })} title="Add an existing model response">
-              <Plus /> Paste reply
+            <button onClick={() => open({ type: 'paste' })} title={t('Add an existing model response')}>
+              <Plus /> {t('Paste reply')}
             </button>
           ) : (
-            <small>Formatting notes only</small>
+            <small>{t('Formatting notes only')}</small>
           )}
           <span className="spacer" />
-          <small>Local only</small>
+          <small>
+            {cloud ? (waiting(ch) ? (zh ? '正在生成…' : 'Working…') : cloud.model) : t('Local only')}
+          </small>
           <button
             className="primary arrow"
-            aria-label={'Save ' + ch + ' note'}
-            disabled={!d.text.trim()}
+            aria-label={
+              cloud
+                ? zh
+                  ? '发送'
+                  : 'Send'
+                : t(ch === 'theory' ? 'Save theory note' : 'Save format note')
+            }
+            disabled={!d.text.trim() || waiting(ch)}
             onClick={() => send(ch)}
           >
             <Send />
@@ -395,23 +530,27 @@ function App() {
       <div className={human ? 'message human' : 'message agent'} key={m.id}>
         <div className="byline">
           {human ? <span className="face">Y</span> : logo}
-          <strong>{human ? 'You' : m.sample ? 'Forma' : 'Pasted reply'}</strong>
-          <small>{m.sample ? 'Example' : ts(m.at)}</small>
+          <strong>{human ? t('You') : m.sample ? 'Forma' : (m.model ?? t('Pasted reply'))}</strong>
+          <small>{m.sample ? t('Example') : ts(m.at)}</small>
           <button className="version" onClick={() => locate(m.version)}>
             v{idx(m.version)}
           </button>
         </div>
         {quoted(m)}
-        {m.body.split('\n\n').map((p, i) => (
-          <p className={p.includes('⟹') ? 'formula' : ''} key={i}>
-            {p}
-          </p>
-        ))}
+        {example
+          .body(m)
+          .split('\n\n')
+          .map((p, i) => (
+            <p className={p.includes('⟹') ? 'formula' : ''} key={i}>
+              {p}
+            </p>
+          ))}
+        {pending(m)}
         <div className="actions">
           {!human && (
             <>
               <button onClick={() => open({ type: 'verify', mode: 'Astra', message: m })}>
-                <Sigma /> Paper proof
+                <Sigma /> {t('Paper proof')}
               </button>
               <button onClick={() => open({ type: 'verify', mode: 'Lean', message: m })}>
                 <Braces /> Lean
@@ -419,16 +558,16 @@ function App() {
             </>
           )}
           <button onClick={() => open({ type: 'fork', message: m.id, version: m.version })}>
-            <GitFork /> Branch
+            <GitFork /> {t('Branch')}
           </button>
           <Icon
-            label="Copy message"
+            label={t('Copy message')}
             on={async () => {
               try {
-                await navigator.clipboard.writeText(m.body)
-                notify('Message copied')
+                await navigator.clipboard.writeText(example.body(m))
+                notify(t('Message copied'))
               } catch {
-                notify('Copy unavailable. Select text to copy.')
+                notify(t('Copy unavailable. Select text to copy.'))
               }
             }}
           >
@@ -445,13 +584,27 @@ function App() {
         {node}
       </Modal>
     )
-    if (d.type === 'new' || d.type === 'fork' || d.type === 'rename') {
+    if (d.type === 'cloud' || (cloud && d.type === 'about'))
+      return wrap(
+        zh ? '云端工作区' : 'Cloud workspace',
+        <CloudPanel cloud={cloud} change={switchCloud} saving={saving} />,
+      )
+    if (d.type === 'new')
+      return wrap(
+        t('New research project'),
+        <NewProject
+          online={!!cloud}
+          create={(item) => {
+            setRight(true)
+            if (cloud)
+              item.messages[0] = { ...item.messages[0], pending: true, opening: prefs.settings.lang }
+            choose(item.id, item)
+          }}
+        />,
+      )
+    if (d.type === 'fork' || d.type === 'rename') {
       const title =
-        d.type === 'new'
-          ? 'New research project'
-          : d.type === 'rename'
-            ? 'Rename branch'
-            : 'Branch from v' + idx(d.version ?? spec.id)
+        d.type === 'rename' ? t('Rename branch') : t('Branch from v') + idx(d.version ?? spec.id)
       return wrap(
         title,
         <form
@@ -460,40 +613,42 @@ function App() {
             const name = String(new FormData(e.currentTarget).get('name')).trim()
             if (!name) return
             if (d.type === 'rename') {
-              patch({ name })
+              patch({ name, customName: true })
               close()
               return
             }
-            const item = d.type === 'new' ? empty(name) : fork(b, name, d.version ?? spec.id, d.message)
+            const item = fork(b, name, d.version ?? spec.id, d.message)
+            item.customName = true
             choose(item.id, item)
           }}
         >
           {d.type === 'fork' && (
             <p>
-              Copy the discussion and specification up to this point. Pending requests and unsent drafts
-              stay on the original branch.
+              {t(
+                'Copy the discussion and specification up to this point. Pending requests and unsent drafts stay on the original branch.',
+              )}
             </p>
           )}
           <label>
-            Name
+            {t('Name')}
             <input
               name="name"
               required
               maxLength={100}
               autoFocus
               defaultValue={d.type === 'rename' ? b.name : ''}
-              placeholder="e.g. Recursive subtyping"
+              placeholder={t('e.g. Recursive subtyping')}
             />
           </label>
           <div className="end">
-            <button className="primary">{d.type === 'rename' ? 'Rename' : 'Create'}</button>
+            <button className="primary">{d.type === 'rename' ? t('Rename') : t('Create')}</button>
           </div>
         </form>,
       )
     }
     if (d.type === 'edit')
       return wrap(
-        'Edit specification',
+        t('Edit specification'),
         <SpecEditor
           base={d.spec}
           save={(s) => {
@@ -505,23 +660,25 @@ function App() {
       )
     if (d.type === 'paste')
       return wrap(
-        'Paste a model response',
+        t('Paste a model response'),
         <form
           onSubmit={(e) => {
             e.preventDefault()
             send('theory', String(new FormData(e.currentTarget).get('body')))
           }}
         >
-          <p>Record a response from another tool alongside your notes. It will be marked as pasted.</p>
-          <textarea autoFocus name="body" rows={9} required placeholder="Paste the reply here…" />
+          <p>
+            {t('Record a response from another tool alongside your notes. It will be marked as pasted.')}
+          </p>
+          <textarea autoFocus name="body" rows={9} required placeholder={t('Paste the reply here…')} />
           <div className="end">
-            <button className="primary">Add reply</button>
+            <button className="primary">{t('Add reply')}</button>
           </div>
         </form>,
       )
     if (d.type === 'verify')
       return wrap(
-        (d.mode === 'Lean' ? 'Lean verification' : 'Astra paper proof') +
+        (d.mode === 'Lean' ? t('Lean verification') : t('Astra paper proof')) +
           ' · v' +
           idx(d.message.version),
         <form
@@ -532,6 +689,7 @@ function App() {
             const c: Check = {
               id: uid(),
               mode: d.mode,
+              pending: cloud ? true : undefined,
               version: d.message.version,
               message: d.message.id,
               claim,
@@ -542,52 +700,86 @@ function App() {
           }}
         >
           <p>
-            Prepare a request with this message and its exact specification. Workers are offline in this
-            preview. No proof will run.
+            {cloud
+              ? zh
+                ? '使用这条回复和对应文档版本进行独立验证。'
+                : 'Check this reply against its pinned specification.'
+              : t(
+                  'Prepare a request with this message and its exact specification. Workers are offline in this preview. No proof will run.',
+                )}
           </p>
           <label>
-            Claim or question
-            <textarea name="claim" rows={6} required defaultValue={d.message.body} />
+            {t('Claim or question')}
+            <textarea name="claim" rows={6} required defaultValue={example.body(d.message)} />
           </label>
           <div className="end">
-            <button className="primary">Save request</button>
+            <button className="primary">
+              {cloud ? (zh ? '开始验证' : 'Run verification') : t('Save request')}
+            </button>
           </div>
         </form>,
       )
     if (d.type === 'versions')
       return wrap(
-        'Specification history',
+        t('Specification history'),
         <>
           {b.versions
             .slice()
             .reverse()
             .map((v) => (
               <button className="navItem" key={v.id} onClick={() => locate(v.id)}>
-                <History />v{idx(v.id)} · {v.change}
+                <History />v{idx(v.id)} · {example.spec(v).change}
               </button>
             ))}
         </>,
       )
     if (d.type === 'jobs')
       return wrap(
-        'Verification requests',
+        t('Verification requests'),
         <>
           <p>
-            Saved on this device. Export a request to review it elsewhere. No verification service is
-            connected.
+            {cloud
+              ? zh
+                ? '纸面推导供审阅。Lean 只检查生成的定理，请核对它是否准确表达原命题。'
+                : 'Review paper arguments independently. Lean checks the generated theorem. Check that it matches the intended claim.'
+              : t(
+                  'Saved on this device. Export a request to review it elsewhere. No verification service is connected.',
+                )}
           </p>
           {!b.checks.length && (
-            <p>Choose Paper proof or Lean below a research reply to prepare a request.</p>
+            <p>{t('Choose Paper proof or Lean below a research reply to prepare a request.')}</p>
           )}
           {b.checks.map((c) => (
             <section key={c.id}>
               <strong>
                 {c.mode} · v{idx(c.version)} ·{' '}
-                {c.version === latest(b).id ? 'Not run' : 'Earlier version · not run'}
+                {cloud
+                  ? c.pending
+                    ? zh
+                      ? '进行中'
+                      : 'Working…'
+                    : (c.failure ??
+                      (c.audit
+                        ? c.audit.ok
+                          ? zh
+                            ? 'Lean 检查通过'
+                            : 'Lean passed'
+                          : zh
+                            ? '未通过'
+                            : 'Unverified'
+                        : zh
+                          ? '纸面推导'
+                          : 'Paper argument'))
+                  : c.version === latest(b).id
+                    ? t('Not run')
+                    : t('Earlier version · not run')}
               </strong>
               <p>{c.claim}</p>
+              {c.model && <small>{c.model}</small>}
+              {c.output && <pre className="runText">{c.output}</pre>}
+              {c.audit && <pre className="runText">{c.audit.detail}</pre>}
               <button onClick={() => download('request-' + c.id, reviewPacket(b, c))}>
-                <Download /> Export JSON
+                <Download /> {t('Export JSON')}
               </button>
             </section>
           ))}
@@ -595,14 +787,14 @@ function App() {
       )
     if (d.type === 'comments')
       return wrap(
-        'Anchored comments',
+        t('Anchored comments'),
         <>
           {!comments.length && (
-            <p>Select text inside a section or rule and choose Theory or Formatting.</p>
+            <p>{t('Select text inside a section or rule and choose Theory or Formatting.')}</p>
           )}
           {comments.map((m) => (
             <section key={m.id}>
-              <small>{m.channel === 'theory' ? 'Theory' : 'Formatting'}</small>
+              <small>{m.channel === 'theory' ? t('Theory') : t('Formatting')}</small>
               {quoted(m)}
               <p>{m.body}</p>
             </section>
@@ -617,32 +809,34 @@ function App() {
           .map((x) => <div key={x.id}>{React.createElement(tag, {}, x.name + '\n' + x.text)}</div>),
       ]
       return wrap(
-        'Compare v' + (idx(spec.id) - 1) + ' → v' + idx(spec.id),
+        t('Compare v') + (idx(spec.id) - 1) + ' → v' + idx(spec.id),
         <>
           <p>{spec.change}</p>
           {changed(previous, spec, 'del')}
           {changed(spec, previous, 'ins')}
           <button onClick={() => locate(previous.id)}>
-            <History /> Open earlier version
+            <History /> {t('Open earlier version')}
           </button>
         </>,
       )
     }
     return wrap(
-      'Forma · PL Theory Studio',
+      t('Forma · PL Theory Studio'),
       <>
         <p>
-          This frontend preview works locally in this browser. The initial discussion is illustrative.
-          New notes, pasted replies, comments and specification changes stay in browser storage. No model
-          or Lean service is connected.
+          {t(
+            'This frontend preview works locally in this browser. The initial discussion is illustrative. New notes, pasted replies, comments and specification changes stay in browser storage. No model or Lean service is connected.',
+          )}
         </p>
         <p>
-          Select text in the paper to attach a comment. Fork from a reply to try another design, or save
-          a fresh version with Edit. Use Export to keep a copy of this branch without unsent drafts.
+          {t(
+            'Select text in the paper to attach a comment. Fork from a reply to try another design, or save a fresh version with Edit. Use Export to keep a copy of this branch without unsent drafts.',
+          )}
         </p>
         <p>
-          Anyone sharing this browser profile can read the workspace. Avoid confidential material on
-          shared devices. Clearing site data removes local work.
+          {t(
+            'Anyone sharing this browser profile can read the workspace. Avoid confidential material on shared devices. Clearing site data removes local work.',
+          )}
         </p>
       </>,
     )
@@ -658,7 +852,7 @@ function App() {
             onClick={() => choose(x.id)}
           >
             {parent ? <GitBranch /> : <BookOpen />}
-            <span>{x.name}</span>
+            <span>{example.name(x)}</span>
             {x === b && <i />}
           </button>
           {tree(x.id, depth + 1)}
@@ -670,47 +864,62 @@ function App() {
       <header className="top">
         <div className="brand">{logo} Forma</div>
         <div className="crumb">
-          <Icon label="Toggle sidebar" on={() => setLeft(!left)}>
+          <Icon label={t('Toggle sidebar')} on={() => setLeft(!left)}>
             <PanelLeft />
           </Icon>
-          <span>Workspace</span>
+          <span>{t('Workspace')}</span>
           <ChevronRight />
-          <strong>{b.name}</strong>
-          <button className="preview" onClick={() => open({ type: 'about' })}>
-            Preview
-          </button>
+          <strong>{example.name(b)}</strong>
         </div>
+        <button className="preview" onClick={() => open({ type: 'cloud' })}>
+          {cloud ? (zh ? '云端' : 'Cloud') : zh ? '登录' : 'Sign in'}
+        </button>
         <div className="spacer" />
         <div className="saved">
           {!error && <Tick />}
-          {error ? 'Not saved' : 'Saved locally'}
+          {error
+            ? t('Not saved')
+            : cloud
+              ? saving
+                ? zh
+                  ? '正在保存…'
+                  : 'Saving…'
+                : zh
+                  ? '已同步'
+                  : 'Synced'
+              : t('Saved locally')}
         </div>
-        <button className="export" onClick={() => download('forma-' + b.id, exportBranch(b))}>
-          <Download /> Export
+        <Preferences {...prefs} />
+        <button
+          className="export"
+          aria-label={t('Export')}
+          onClick={() => download('forma-' + b.id, exportBranch(b))}
+        >
+          <Download /> <span>{t('Export')}</span>
         </button>
-        <Icon label="Toggle specification" on={() => setRight(!right)}>
+        <Icon label={t('Toggle specification')} on={() => setRight(!right)}>
           <PanelRight />
         </Icon>
       </header>
       <nav className="smallNav">
         {(['tree', 'chat', 'doc'] as const).map((name, i) => (
           <button key={name} className={mobile === name ? 'active' : ''} onClick={() => setMobile(name)}>
-            {['Branches', 'Discussion', 'Spec & notes'][i]}
+            {[t('Branches'), t('Discussion'), t('Spec & notes')][i]}
           </button>
         ))}
       </nav>
       <main>
         <aside>
           <button className="new" onClick={() => open({ type: 'new' })}>
-            <Plus /> New project
+            <Plus /> {t('New project')}
           </button>
-          <div className="caption">Research tree</div>
+          <div className="caption">{t('Research tree')}</div>
           {tree()}
           <button className="navItem dim" onClick={() => open({ type: 'fork' })}>
             <GitFork />
-            New branch
+            {t('New branch')}
           </button>
-          <div className="caption">Specification history</div>
+          <div className="caption">{t('Specification history')}</div>
           {b.versions
             .slice()
             .reverse()
@@ -721,42 +930,47 @@ function App() {
                 onClick={() => locate(v.id)}
               >
                 <small>v{idx(v.id)}</small>
-                <span>{v.change}</span>
+                <span>{example.spec(v).change}</span>
               </button>
             ))}
           <div className="spacer" />
           <button className="navItem" onClick={() => open({ type: 'jobs' })}>
             <ListChecks />
-            Verification <small>{b.checks.length}</small>
+            {t('Verification')} <small>{b.checks.length}</small>
           </button>
           <button className="navItem dim" onClick={() => open({ type: 'about' })}>
             <CircleHelp />
-            About this preview
+            {cloud ? (zh ? '云端工作区' : 'Cloud workspace') : t('About this preview')}
           </button>
         </aside>
         <div className="panes" style={{ '--split': width + '%' } as React.CSSProperties}>
           <section className="chat">
             <header className="paneHeader">
               <MessageCircle />
-              <strong>Theory discussion</strong>
+              <strong>{t('Theory discussion')}</strong>
               <div className="spacer" />
-              <Icon label="Rename branch" on={() => open({ type: 'rename' })}>
+              <Icon label={t('Rename branch')} on={() => open({ type: 'rename' })}>
                 <Pencil />
               </Icon>
-              <Icon label="Branch from here" on={() => open({ type: 'fork' })}>
+              <Icon label={t('Branch from here')} on={() => open({ type: 'fork' })}>
                 <GitFork />
               </Icon>
             </header>
             <div className="scroll chatScroll" ref={chat}>
-              {b.sample && <div className="example">Illustrative discussion</div>}
+              {b.sample && <div className="example">{t('Illustrative discussion')}</div>}
               {b.messages.filter((m) => m.channel === 'theory').map(message)}
               {!b.messages.some((m) => m.channel === 'theory') && (
                 <div className="blank">
                   <MessageCircle />
                   <h2>{b.name}</h2>
                   <p>
-                    Start with a question or paste a model reply. This preview saves your notes locally
-                    and does not generate replies.
+                    {cloud
+                      ? zh
+                        ? '在这里讨论类型设计，或新建项目并附上规格文档。'
+                        : 'Ask a type design question or start a new project with a specification.'
+                      : t(
+                          'Start with a question or paste a model reply. This preview saves your notes locally and does not generate replies.',
+                        )}
                   </p>
                 </div>
               )}
@@ -766,7 +980,7 @@ function App() {
           <div
             className="divider"
             role="separator"
-            aria-label="Resize specification"
+            aria-label={t('Resize specification')}
             aria-orientation="vertical"
             aria-valuenow={width}
             tabIndex={0}
@@ -784,64 +998,70 @@ function App() {
           <section className="doc">
             <header className="paneHeader">
               <FileText />
-              <strong>Specification</strong>
+              <strong>{t('Specification')}</strong>
               <button
                 className="version"
-                title="Version history"
+                title={t('Version history')}
                 onClick={() => open({ type: 'versions' })}
               >
                 v{idx(spec.id)} <ChevronDown />
               </button>
               <div className="spacer" />
               <button
-                title="Anchored comments"
-                aria-label="Anchored comments"
+                title={t('Anchored comments')}
+                aria-label={t('Anchored comments')}
                 onClick={() => open({ type: 'comments' })}
               >
                 <MessageSquarePlus />
                 {comments.length || ''}
               </button>
               {previous && (
-                <Icon label="Compare versions" on={() => open({ type: 'compare' })}>
+                <Icon label={t('Compare versions')} on={() => open({ type: 'compare' })}>
                   <GitCompare />
                 </Icon>
               )}
               <button onClick={() => open({ type: 'edit', spec })}>
                 <Pencil />
-                Edit
+                {t('Edit')}
               </button>
             </header>
             <div className="tabs">
               <button className={!format ? 'active' : ''} onClick={() => setFormat(false)}>
                 <BookOpen />
-                Document
+                {t('Document')}
               </button>
               <button className={format ? 'active' : ''} onClick={() => setFormat(true)}>
                 <Type />
-                Formatting {formatNotes.length || ''}
+                {t('Formatting')} {formatNotes.length || ''}
               </button>
             </div>
             {!current && (
               <div className="notice">
-                Viewing v{idx(spec.id)}
+                {t('Viewing v')}
+                {idx(spec.id)}
                 <button
                   onClick={() => {
-                    patch(appendSpec(b, { ...spec, change: 'Restore v' + idx(spec.id) }))
+                    patch(
+                      appendSpec(b, {
+                        ...b.versions[idx(spec.id) - 1],
+                        change: t('Restore v') + idx(spec.id),
+                      }),
+                    )
                     setVersion('')
                   }}
                 >
-                  <RotateCcw /> Restore as new
+                  <RotateCcw /> {t('Restore as new')}
                 </button>
-                <button onClick={() => locate(latest(b).id)}>Latest</button>
+                <button onClick={() => locate(latest(b).id)}>{t('Latest')}</button>
               </div>
             )}
             {selection && (
               <div className="selection">
                 <Quote />
                 <span>{selection.quote}</span>
-                <button onClick={() => anchor('theory')}>Theory</button>
-                <button onClick={() => anchor('format')}>Formatting</button>
-                <Icon label="Dismiss selection" on={() => select(undefined)}>
+                <button onClick={() => anchor('theory')}>{t('Theory')}</button>
+                <button onClick={() => anchor('format')}>{t('Formatting')}</button>
+                <Icon label={t('Dismiss selection')} on={() => select(undefined)}>
                   <X />
                 </Icon>
               </div>
@@ -849,13 +1069,13 @@ function App() {
             <div className="scroll paperScroll" ref={paper}>
               <article
                 className="paper"
-                style={{ fontSize: b.style.scale * 0.16, lineHeight: b.style.spacing }}
+                style={{ fontSize: b.style.scale / 100 + 'rem', lineHeight: b.style.spacing }}
                 onMouseUp={watchSelection}
                 onKeyUp={watchSelection}
                 onTouchEnd={() => setTimeout(watchSelection, 180)}
               >
                 <div className="kicker">
-                  Working draft <span> / </span> v{idx(spec.id)}
+                  {t('Working draft')} <span> / </span> v{idx(spec.id)}
                 </div>
                 <h1>{spec.title}</h1>
                 {spec.blocks.map((x, i) => (
@@ -874,7 +1094,7 @@ function App() {
               </article>
               {!format && (
                 <div className="hint">
-                  <Quote /> Select text in the document to comment
+                  <Quote /> {t('Select text in the document to comment')}
                 </div>
               )}
             </div>
@@ -883,14 +1103,14 @@ function App() {
                 <div className="tools">
                   <SlidersHorizontal />
                   <Icon
-                    label="Decrease font size"
+                    label={t('Decrease font size')}
                     on={() => patch({ style: { ...b.style, scale: Math.max(75, b.style.scale - 5) } })}
                   >
                     <Minus />
                   </Icon>
                   {b.style.scale}%
                   <Icon
-                    label="Increase font size"
+                    label={t('Increase font size')}
                     on={() => patch({ style: { ...b.style, scale: Math.min(150, b.style.scale + 5) } })}
                   >
                     <Plus />
@@ -900,16 +1120,18 @@ function App() {
                       patch({ style: { ...b.style, spacing: b.style.spacing === 1.65 ? 1.35 : 1.65 } })
                     }
                   >
-                    {b.style.spacing === 1.65 ? 'Compact' : 'Relax spacing'}
+                    {b.style.spacing === 1.65 ? t('Compact') : t('Relax spacing')}
                   </button>
                   <button onClick={() => patch({ style: { ...b.style, labels: !b.style.labels } })}>
-                    {b.style.labels ? 'Hide' : 'Show'} rule names
+                    {t(b.style.labels ? 'Hide rule names' : 'Show rule names')}
                   </button>
                 </div>
                 {formatNotes.map((m) => (
                   <div className="formatMsg" key={m.id}>
+                    {cloud && <strong>{m.model ?? t('You')} · </strong>}
                     {quoted(m)}
                     {m.body}
+                    {pending(m)}
                   </div>
                 ))}
                 {composer('format')}
@@ -927,4 +1149,4 @@ function App() {
     </div>
   )
 }
-createRoot(document.getElementById('root')!).render(<App />)
+createRoot(document.getElementById('root')!).render(<Root />)

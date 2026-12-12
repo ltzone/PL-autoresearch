@@ -1,0 +1,77 @@
+.newProject input[hidden] {
+  display: none;
+}
+.newProject label {
+  display: block;
+}
+.newProject textarea {
+  min-height: 6rem;
+}
+.newProject .attach,
+.attachment {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 10px;
+  padding: 14px;
+  margin-top: 6px;
+  color: var(--ink);
+  border: 1px dashed #add0c3;
+  border-radius: 9px;
+  background: #f6faf8;
+}
+.newProject .attach {
+  flex-wrap: wrap;
+}
+.newProject .attach:hover {
+  background: var(--mint);
+}
+.newProject small,
+.attachmentLabel span {
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--soft);
+}
+.attachmentLabel {
+  font-size: 0.8125rem;
+  font-weight: 550;
+}
+.attachment {
+  border-style: solid;
+  padding: 6px 10px;
+}
+.attachment span {
+  overflow-wrap: anywhere;
+  flex: 1;
+}
+.newProject .fileError {
+  color: #a03926;
+  margin-top: 8px;
+}
+.newProject .fileError button {
+  display: inline;
+  text-decoration: underline;
+}
+.newProject p {
+  font-size: 0.8125rem;
+  margin: 14px 0;
+  color: #52635c;
+}
+.newProject.dragging :is(.attach, .attachment) {
+  background: var(--mint);
+  border-color: var(--ink);
+}
+.message small[role='status'] {
+  display: block;
+  margin-top: 0.6rem;
+  color: var(--ink);
+}
+@media (max-width: 350px) {
+  .top .brand {
+    font-size: 0;
+    gap: 0;
+  }
+  .smallNav button {
+    font-size: min(0.8125rem, 4vw);
+  }
+}

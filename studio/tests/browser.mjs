@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN })
 try {
-  const p = await browser.newPage({ viewport: { width: 1280, height: 850 } })
+  const p = await browser.newPage({ locale: 'en-US', viewport: { width: 1280, height: 850 } })
   const errors = [],
     privateTraffic = []
   p.on('pageerror', (e) => errors.push(e.message))
@@ -17,6 +17,29 @@ try {
   await p.goto(process.argv[2] || 'http://127.0.0.1:4173', { waitUntil: 'networkidle' })
   const button = (name) => p.getByRole('button', { name, exact: true }).first().click()
   await p.fill('#theory', 'old draft')
+  const stored = () => p.evaluate(() => localStorage.getItem('forma-studio-v1'))
+  const original = await stored()
+  await button('中文')
+  await p.waitForSelector('h1:text("递归展开")')
+  await button('字体设置')
+  await button('增大全局字号')
+  await button('等宽')
+  await p.keyboard.press('Escape')
+  await p.reload()
+  await p.waitForSelector('h1:text("递归展开")')
+  assert.equal(await p.inputValue('#theory'), 'old draft')
+  for (const selector of ['.message.agent p', '.paper']) {
+    const face = await p
+      .locator(selector)
+      .first()
+      .evaluate((el) => [getComputedStyle(el).fontFamily, getComputedStyle(el).fontSize])
+    assert.match(face[0], /monospace/)
+    assert.equal(face[1], '16.8px')
+  }
+  await button('字体设置')
+  await button('恢复默认字体')
+  await button('EN')
+  assert.equal(await stored(), original)
   const sel = async () =>
     p
       .locator('[data-block=left] .fraction div')
@@ -70,11 +93,32 @@ try {
   await p.setViewportSize({ width: 375, height: 800 })
   await button('Branches')
   await button('New project')
-  await p.fill('dialog input', 'Example blank')
-  await button('Create')
+  await p.fill('dialog input[name=name]', 'Example blank')
+  assert(await p.getByRole('button', { name: 'Create locally' }).isDisabled())
+  await p.fill('dialog textarea', 'Preserve coherence for A & B')
+  const attach = (name, body) =>
+    p
+      .locator('input[type=file]')
+      .setInputFiles({ name, mimeType: 'text/plain', buffer: Buffer.from(body) })
+  await attach('spec.md', '   ')
+  await p.waitForSelector('.fileError')
+  await attach('spec.md', 'Γ ⊢ m : A & B')
+  await p.waitForSelector('.attachment')
+  await button('Create locally')
+  await p.waitForSelector('.human p:text("Preserve coherence")')
   await button('Spec & notes')
   await p.waitForSelector('h1:text("Example blank")')
+  await p.waitForSelector('.paper p:text("Γ ⊢ m")')
+  await button('中文')
+  await button('字体设置')
+  await p.getByRole('slider').press('End')
+  await p.keyboard.press('Escape')
+  assert.equal(await p.locator('html').getAttribute('lang'), 'zh-CN')
+  assert.equal(await p.locator('html').evaluate((el) => el.style.fontSize), '140%')
+  await p.waitForSelector('.paper p:text("Γ ⊢ m")')
   assert(await p.evaluate(() => document.documentElement.scrollWidth <= 375))
+  await button('讨论')
+  await p.waitForSelector('.human p:text("Preserve coherence")')
   assert.deepEqual(privateTraffic, [])
   assert.deepEqual(errors, [])
   console.log('UI pass')

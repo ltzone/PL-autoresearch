@@ -1,0 +1,1 @@
+{"name":"forma-api","private":true,"type":"module","scripts":{"start":"node server.mjs"},"dependencies":{"@google-cloud/firestore":"^9.4.1","google-auth-library":"^11.4.0"}}

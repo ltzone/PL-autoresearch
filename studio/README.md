@@ -1,10 +1,18 @@
 # Forma · PL Theory Studio
 
-Standalone React and TypeScript preview of the research workspace. The sibling dashboard is the local experiment administrator. Neither its APIs nor its research files are deployed here.
+React and TypeScript research workspace with a local demo and an invite-only cloud mode. See [cloud operations](CLOUD.md) for individual access codes, verification limits and data collection. The sibling dashboard is the local experiment administrator. Neither its APIs nor its research files are deployed here.
 
 Use Node 22.20 or later. Run `npm ci`, then `npm run dev` for development. Run `npm test`, `npm run build` and `npm run preview` for the production build at http://127.0.0.1:4173.
 
-## What works
+## Starting a project
+
+Choose 中文 or EN in the header. Use Aa to set the reading font and overall text size (85–140%). Display preferences stay on this device and apply to all projects. Switching languages preserves user text, quotes and model responses.
+
+Sign in with an individual access code for model assistance, then choose New project. Enter the name and initial design goal. Optionally select or drop a single UTF-8 document up to 96 KiB (.md, .markdown, .txt, .tex or .lean). Documents are imported as text. The original goal starts the theory discussion and v1 keeps the input. The model drafts a project overview, a distinguishing example and a question for the expert. If a new version already exists or the response cannot be separated into three parts, the full response stays in the discussion without replacing the document.
+
+The cloud workspace stores submitted research for group review and replay. Unsent drafts last until sign-out or refresh. The local workspace is separate and stays on the device.
+
+## Local mode
 
 - Start a project or explore the illustrative recursive opening discussion. Write local notes and paste an existing model reply.
 - Fork from a message, compare document revisions, restore a previous revision as a new version and resize the two reading panes.
@@ -12,18 +20,20 @@ Use Node 22.20 or later. Run `npm ci`, then `npm run dev` for development. Run `
 - Prepare a paper-proof or Lean request from a reply. Export the request with its original specification. No job is dispatched.
 - Export one branch as JSON without unsent drafts. All data stays in the browser profile on this origin, including edits and unfinished drafts. Use one tab. Clearing site data removes the workspace.
 
-This public preview has no accounts, research collection endpoint, model connection or proof runtime. Keep confidential material off shared devices. The seeded messages illustrate the interface and are not verification results.
+Local mode does not submit research or call the model. Keep confidential material off shared devices. The seeded messages illustrate the interface and are not verification results.
 
-## Cloud Run
+## Separate static-only Cloud Run demo
 
 After enabling billing, Cloud Build, Cloud Run and Artifact Registry on the intended Google project, authorize the CLI and run `./deploy.sh PROJECT_ID` here. It rebuilds and deploys the public static site to asia-east2 with zero minimum instances. Staging contains only the generated dist directory, Dockerfile and static server. Never use the repository root as a deploy source. Per-instance limits do not enforce a total spending cap.
 
 ## Firebase Hosting
 
-Public demo at [pl-theory-vooidtos.web.app](https://pl-theory-vooidtos.web.app/). The static frontend runs on Firebase Hosting. Cloud Run is an alternative deployment option, not a dependency of this site.
+Public demo at [pl-theory-vooidtos.web.app](https://pl-theory-vooidtos.web.app/). The static frontend runs on Firebase Hosting. Hosting forwards /api/** to the forma-api Cloud Run service in asia-east2 for authenticated requests.
 
 Use only Google infrastructure for this preview. For a project with Firebase Hosting enabled, run `npm ci`, `npm test` and `npm run build` here. After signing in to the Firebase CLI, run `firebase deploy --only hosting --project pl-theory-vooidtos` in this directory. Only the generated `dist/` folder is public. Browser storage is scoped to each host, so export before moving to a different URL.
 
 ## Browser tests
 
 To test interactions, leave the preview server running and use `CHROME_BIN="/path/to/chromium" npm run test:browser` in a second terminal from this directory. The test opens a clean profile and uses sample data.
+
+With the same CHROME_BIN setting, run `node tests/opening.mjs` to test the signed-in project flow against a simulated API. It uses synthetic data and makes no model calls.
