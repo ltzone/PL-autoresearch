@@ -20,6 +20,8 @@ After enabling billing, Cloud Build, Cloud Run and Artifact Registry on the inte
 
 ## Firebase Hosting
 
+Public demo at [pl-theory-vooidtos.web.app](https://pl-theory-vooidtos.web.app/). The static frontend runs on Firebase Hosting. Cloud Run is an alternative deployment option, not a dependency of this site.
+
 Use only Google infrastructure for this preview. For a project with Firebase Hosting enabled, run `npm ci`, `npm test` and `npm run build` here. After signing in to the Firebase CLI, run `firebase deploy --only hosting --project pl-theory-vooidtos` in this directory. Only the generated `dist/` folder is public. Browser storage is scoped to each host, so export before moving to a different URL.
 
 ## Browser tests
