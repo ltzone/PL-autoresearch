@@ -1,0 +1,136 @@
+.agentLive {
+  margin-top: 12px;
+  border-top: 1px solid #d9e1dc;
+  padding-top: 8px;
+}
+.agentLive form,
+.agentEvents,
+.agentEvents > div,
+.agentEvents a,
+.modeRow,
+.steer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.agentLive form {
+  margin-top: 7px;
+}
+.agentLive input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 0.85rem;
+}
+.agentLive button,
+.modeRow button,
+.agentEvents,
+.reviewSpec,
+.steer {
+  font-size: 0.78rem;
+}
+.agentLive svg,
+.agentEvents svg,
+.steer svg,
+.modeRow svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+.agentLive .primary {
+  padding: 9px 12px;
+}
+.agentLive .spin {
+  animation: rotateAgent 2s linear infinite;
+}
+@keyframes rotateAgent {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .agentLive .spin {
+    animation: none;
+  }
+}
+.steer {
+  white-space: pre-wrap;
+  padding-top: 8px;
+  flex-wrap: wrap;
+}
+.agentPreview {
+  white-space: pre-wrap;
+  max-height: 190px;
+  overflow: auto;
+  font-size: 0.93rem;
+}
+.agentEvents,
+.agentEvents > div,
+.modeRow {
+  flex-wrap: wrap;
+}
+.agentEvents:not(:empty) {
+  margin: 10px 0;
+  color: #4b6358;
+}
+.agentEvents > div {
+  background: #edf3ef;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+.agentEvents a {
+  color: #1f6655;
+}
+.modeRow {
+  padding: 0 0 7px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 6px;
+}
+.modeRow button {
+  padding: 5px 9px;
+  color: var(--soft);
+}
+.modeRow [aria-pressed='true'],
+.reviewSpec {
+  color: #135447;
+  background: #e5f2eb;
+}
+.modeRow button:last-child {
+  margin-left: auto;
+}
+.reviewSpec {
+  padding: 9px 12px;
+}
+.changeSet del,
+.changeSet ins {
+  display: block;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 12px;
+  line-height: 1.65;
+}
+.changeSet del {
+  background: #fff1ed;
+  color: #844534;
+}
+.changeSet ins {
+  background: #e6f5ed;
+  color: #164d3d;
+  text-decoration: none;
+}
+.agentEvents details {
+  min-width: 0;
+  max-width: 100%;
+}
+.agentEvents summary {
+  cursor: pointer;
+}
+.agentEvents a {
+  margin: 5px 0;
+  overflow-wrap: anywhere;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}

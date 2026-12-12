@@ -5,6 +5,7 @@ import { Firestore } from '@google-cloud/firestore'
 import { GoogleAuth } from 'google-auth-library'
 import { generate, inputFor, source } from './researcher.mjs'
 
+import { agentRequest, command, heartbeat, dispatchAgent } from './codex.mjs'
 const db = new Firestore()
 const auth = new GoogleAuth({ scopes: ['https://www.googleapis.com/auth/cloud-platform'] })
 const settings = JSON.parse(process.env.PROVIDER)
@@ -63,12 +64,20 @@ async function dispatch({ path, ticket }) {
     const j = (await tx.get(ref)).data()
     check(j && j.ticket === sha(ticket), 403)
     if (j.status !== 'queued') return null
+    if (j.cancel) {
+      tx.update(ref, { status: 'failed', reason: 'Stopped', finished: when() })
+      return null
+    }
     tx.update(ref, { status: 'running', started: when() })
     return j
   })
   if (!job) return
   try {
     const request = JSON.parse(job.request)
+    if (job.engine === 'codex') {
+      await dispatchAgent({ ref, request, branch: job.branch, auth, ticket })
+      return
+    }
     const prompt = inputFor(request)
     let result = await generate(settings, job.model, prompt)
     if (request.mode === 'Lean') {
@@ -124,6 +133,7 @@ async function read(req) {
 async function serve(req) {
   const url = new URL(req.url, 'http://localhost')
   const route = req.method + ' ' + url.pathname
+  if (route === 'POST /bridge') return heartbeat(db, await read(req))
   if (route === 'POST /dispatch') {
     await dispatch(await read(req))
     return { ok: true }
@@ -133,10 +143,12 @@ async function serve(req) {
   const user = sha(token.slice(7))
   check((await db.doc('invites/' + user).get()).data()?.active === true, 403)
   const ref = db.doc('users/' + user)
+  if (route === 'POST /api/control') return command(db, ref, await read(req))
   if (route === 'GET /api/workspace') {
     const data = (await ref.get()).data()
     return {
       lab: data ? JSON.parse(gunzipSync(data.payload.toBuffer?.() ?? data.payload).toString()) : null,
+      codex: !!process.env.CODEX_URL,
       alias: user.slice(0, 10),
       model: settings.model,
     }
@@ -161,7 +173,8 @@ async function serve(req) {
     return { ok: true }
   }
   if (route === 'POST /api/runs') {
-    const { id, branch, mode, question, context, spec } = await read(req)
+    const body = await read(req)
+    const { id, branch, mode, question, context, spec } = body
     check(
       uuid.test(id) &&
         uuid.test(branch) &&
@@ -169,7 +182,9 @@ async function serve(req) {
         Array.isArray(context) &&
         context.length <= 24,
     )
-    const job = { mode, question, context, spec }
+    const job = { mode, question, context, spec, ...agentRequest(body) }
+    if (job.engine)
+      check(process.env.CODEX_URL && Array.isArray(spec?.blocks) && uuid.test(spec.id), 400)
     try {
       inputFor(job)
     } catch {
@@ -199,7 +214,8 @@ async function serve(req) {
         model,
         status: 'queued',
         ticket: sha(ticket),
-        protocol: 1,
+        engine: job.engine || 'responses',
+        protocol: job.engine ? 2 : 1,
       })
       return true
     })
@@ -223,7 +239,18 @@ async function serve(req) {
     const { status, result, created, finished, reason, mode, model } = data
     if (['running', 'queued'].includes(status) && Date.now() - Date.parse(created) > 1200000)
       return { status: 'failed', reason: 'Job timed out' }
-    return { status, result, created, finished, reason, model, mode }
+    return {
+      status,
+      result,
+      created,
+      finished,
+      reason,
+      model,
+      mode,
+      progress: status === 'running' ? data.progress : null,
+      steers: data.feedback || data.steers,
+      cancelling: !!data.cancel,
+    }
   }
   check(false, 404)
 }

@@ -72,8 +72,8 @@ export function CloudPanel({
       </p>
       <p>
         {zh
-          ? '模型请求会将对应文档、问题及最近 24 条同频道消息或指定验证内容发给课题组的 Sub2API。请勿提交机密信息。每个访问码每天最多提交 100 次。'
-          : 'The group’s Sub2API receives the selected document, question and up to 24 same-channel messages or the requested verification target. Avoid confidential material. Limit of 100 jobs per code per day.'}
+          ? '模型请求会将对应文档、问题及同一讨论的历史或指定验证内容发给课题组的 Sub2API。开启联网后，搜索词可被发送至外部搜索服务。请勿提交机密信息。每个访问码每天最多提交 100 次。'
+          : 'The group’s Sub2API receives the selected document, question and same-thread history or the requested verification target. When web search is enabled, queries may reach external search services. Avoid confidential material. Limit of 100 jobs per code per day.'}
       </p>
       <label className="consent">
         <input type="checkbox" required />

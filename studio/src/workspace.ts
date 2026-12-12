@@ -1,7 +1,14 @@
 import { empty, uid, type Lab } from './model.ts'
 import type { Outcome, requestFor } from './runs.ts'
 
-export type Connection = { token: string; alias: string; model: string; lab: Lab; base: string | null }
+export type Connection = {
+  codex?: boolean
+  token: string
+  alias: string
+  model: string
+  lab: Lab
+  base: string | null
+}
 export class CloudError extends Error {
   status: number
   constructor(status: number) {
@@ -32,7 +39,7 @@ export async function connect(token: string, zh: boolean): Promise<Connection> {
   const lab: Lab = data.lab ?? { schema: 1, active: branch.id, revision: uid(), branches: [branch] }
   // Recorded with the first save after the mandatory research-use checkbox.
   Object.assign(lab, {
-    notice: { version: 1, language: zh ? 'zh' : 'en', acceptedAt: new Date().toISOString() },
+    notice: { version: 2, language: zh ? 'zh' : 'en', acceptedAt: new Date().toISOString() },
   })
   for (const b of lab.branches) b.drafts = { theory: { text: '' }, format: { text: '' } }
   return { ...data, lab, token, base: data.lab?.revision ?? null }
@@ -60,13 +67,20 @@ export async function run(
   token: string,
   request: ReturnType<typeof requestFor>,
   signal: AbortSignal,
+  onStatus?: (job: Outcome) => void,
 ): Promise<Outcome> {
   await retry(() => api(token, 'runs', request))
   while (!signal.aborted) {
-    await wait(document.hidden ? 12000 : 4000)
+    await wait(document.hidden ? 10000 : request.engine ? 1900 : 4000)
     signal.throwIfAborted()
     const job = await retry(() => api<Outcome>(token, 'run?id=' + request.id))
+    onStatus?.(job)
     if (job.status === 'failed' || job.status === 'done') return job
   }
   throw Error('Signed out')
+}
+
+export async function control(token: string, id: string, action: 'stop' | 'steer', text = '') {
+  const body = { id, action, text, eventId: crypto.randomUUID() }
+  await retry(() => api(token, 'control', body))
 }

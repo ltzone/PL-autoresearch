@@ -9,7 +9,26 @@ type Run = {
   model?: string
   tokens?: number
 }
+export type Steer = { id: string; text: string; at: string; applied?: boolean }
+export type Activity = { name: string; status: string; at: string; links?: string[]; papers?: number }
+export type Agent = {
+  threadId: string
+  turnId: string
+  version: string
+  action: string
+  events: Activity[]
+  steers: Steer[]
+  skillHash: string
+}
 export type Message = Run & {
+  engine?: 'codex' | 'responses'
+  web?: boolean
+  checkpoint?: string
+  agent?: Agent
+  feedback?: Steer[]
+  proposal?: Spec
+  decision?: 'accepted' | 'rejected'
+  decidedAt?: string
   replyTo?: string
   id: string
   role: 'Expert' | 'Researcher'

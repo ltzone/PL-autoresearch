@@ -12,6 +12,15 @@ Sign in with an individual access code for model assistance, then choose New pro
 
 The cloud workspace stores submitted research for group review and replay. Unsent drafts last until sign-out or refresh. The local workspace is separate and stays on the device.
 
+## Codex research
+
+After signing in, choose **Codex · PL** above the theory composer. It is the default on a new cloud login. **Chat** uses a single direct model response. The formatting channel and the explicit paper and Lean checks remain separate.
+
+- Turn **Web search** on before sending a public literature query. Opening a new project and switching branches keep web search off. Search may disclose keywords to outside providers. Expand Sources to inspect the returned links. A completed search does not establish that the answer is correct.
+- Ask Codex to check the local literature or propose changes to a section. Only text papers staged for this release are available. Choose **Review proposed changes** and accept or decline. A stale proposal cannot replace newer work.
+- Use **Steer** to append guidance while the turn runs. **Stop** requests an interruption. A submitted note is marked applied only if Codex acknowledges it. Use **Branch** on a completed reply to explore a different direction.
+- Reopen a discussion with the same access code. When a checkpoint is available, the next Codex turn resumes it. The first Codex turn on a fork uses a new thread. A pasted or plain Chat reply starts a new Codex context seeded with recent discussion.
+
 ## Local mode
 
 - Start a project or explore the illustrative recursive opening discussion. Write local notes and paste an existing model reply.

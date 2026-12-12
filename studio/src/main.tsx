@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   Send,
+  Globe,
   BookOpen,
   Braces,
   Check as Tick,
@@ -41,11 +42,13 @@ import { NewProject } from './NewProject.tsx'
 
 import { CloudPanel } from './CloudPanel.tsx'
 import { type Connection, CloudError, persist, run } from './workspace.ts'
-import { requestFor, applyOutcome } from './runs.ts'
+import { AgentStatus, Changes } from './Agent.tsx'
+import { requestFor, applyOutcome, type Outcome } from './runs.ts'
 
 type Channel = 'theory' | 'format'
 type Dialog =
   | { type: 'new' | 'fork' | 'rename'; version?: string; message?: string }
+  | { type: 'proposal'; id: string }
   | { type: 'edit'; spec: Spec }
   | { type: 'verify'; message: Message; mode: Check['mode'] }
   | { type: 'cloud' | 'about' | 'versions' | 'jobs' | 'compare' | 'comments' | 'paste' }
@@ -223,6 +226,9 @@ function App({
   const example = localizedExamples(prefs.settings.lang)
   const t = useText()
   const [lab, setLab] = useState(() => cloud?.lab ?? initial())
+  const [mode, setMode] = useState<'codex' | 'responses'>(cloud?.codex ? 'codex' : 'responses')
+  const [web, setWeb] = useState(false)
+  const [activity, setActivity] = useState<Record<string, Outcome>>({})
   const latestLab = useRef(lab)
   const writes = useRef(Promise.resolve())
   const [saving, setSaving] = useState(false)
@@ -308,7 +314,15 @@ function App({
         void writes.current
           .then(async () => {
             const request = requestFor(branch, item)
-            const job = await run(cloud.token, request, signal).catch((e) => ({
+            const job = await run(cloud.token, request, signal, (value) => {
+              if (!signal.aborted && item.pending && 'channel' in item && item.engine === 'codex')
+                setActivity((old) => {
+                  const next = { ...old }
+                  if (value.status === 'done' || value.status === 'failed') delete next[id]
+                  else next[id] = value
+                  return next
+                })
+            }).catch((e) => ({
               status: 'failed' as const,
               reason:
                 e instanceof CloudError
@@ -344,6 +358,7 @@ function App({
       Object.keys(delta).every((k) => k === 'drafts'),
     )
   const choose = (id: string, add?: Branch) => {
+    setWeb(false)
     update({ ...lab, active: id, branches: add ? [...lab.branches, add] : lab.branches })
     setVersion('')
     setMobile('chat')
@@ -407,6 +422,7 @@ function App({
   }
   const waiting = (ch: Channel) => b.messages.some((m) => m.channel === ch && m.pending)
   function pending(m: Message) {
+    if (m.pending && m.engine === 'codex') return null
     if (m.pending && m.opening)
       return <small role="status">{t('Preparing the project overview and first question…')}</small>
     if (m.pending) return <small role="status">{zh ? '正在生成…' : 'Working…'}</small>
@@ -440,6 +456,9 @@ function App({
       at: now(),
       body,
       pending: cloud && !pasted ? true : undefined,
+      ...(cloud?.codex && !pasted && channel === 'theory'
+        ? { engine: mode, web: mode === 'codex' && web }
+        : {}),
       role: pasted ? 'Researcher' : 'Expert',
       channel,
       target,
@@ -459,6 +478,34 @@ function App({
     const d = b.drafts[ch]
     return (
       <div className="composer">
+        {ch === 'theory' && cloud?.codex && (
+          <div className="modeRow">
+            <button aria-pressed={mode === 'codex'} onClick={() => setMode('codex')}>
+              Codex · PL
+            </button>
+            <button
+              aria-pressed={mode === 'responses'}
+              onClick={() => {
+                setMode('responses')
+                setWeb(false)
+              }}
+            >
+              {zh ? '普通对话' : 'Chat'}
+            </button>
+            {mode === 'codex' && (
+              <button
+                aria-pressed={web}
+                title={
+                  zh ? '允许当前分支发送公开搜索关键词' : 'Allow public search queries for this session'
+                }
+                onClick={() => setWeb(!web)}
+              >
+                <Globe />
+                {zh ? (web ? '联网已开启' : '联网搜索') : web ? 'Web on' : 'Web search'}
+              </button>
+            )}
+          </div>
+        )}
         {d.target && (
           <div className="line quote">
             <Quote />{' '}
@@ -530,7 +577,15 @@ function App({
       <div className={human ? 'message human' : 'message agent'} key={m.id}>
         <div className="byline">
           {human ? <span className="face">Y</span> : logo}
-          <strong>{human ? t('You') : m.sample ? 'Forma' : (m.model ?? t('Pasted reply'))}</strong>
+          <strong>
+            {human
+              ? t('You')
+              : m.sample
+                ? 'Forma'
+                : m.agent
+                  ? 'Codex · ' + m.model
+                  : (m.model ?? t('Pasted reply'))}
+          </strong>
           <small>{m.sample ? t('Example') : ts(m.at)}</small>
           <button className="version" onClick={() => locate(m.version)}>
             v{idx(m.version)}
@@ -545,6 +600,16 @@ function App({
               {p}
             </p>
           ))}
+        {cloud && (m.engine === 'codex' || m.agent) && (
+          <AgentStatus
+            key={m.runId ?? m.id}
+            message={m}
+            job={activity[m.runId ?? m.id]}
+            token={cloud.token}
+            zh={zh}
+            review={() => open({ type: 'proposal', id: m.id })}
+          />
+        )}
         {pending(m)}
         <div className="actions">
           {!human && (
@@ -584,6 +649,42 @@ function App({
         {node}
       </Modal>
     )
+    if (d.type === 'proposal') {
+      const m = b.messages.find((x) => x.id === d.id)!
+      const base = b.versions.find((x) => x.id === m.version)!
+      const stale = latest(b).id !== base.id
+      return wrap(
+        zh ? '审阅规格修改' : 'Review proposed changes',
+        <Changes
+          base={base}
+          next={m.proposal!}
+          stale={stale}
+          zh={zh}
+          decide={(accept) => {
+            if (m.decision || (accept && stale)) return
+            const branch = accept
+              ? appendSpec(b, {
+                  ...m.proposal!,
+                  change: zh ? '采纳 Codex 提案' : 'Accepted Codex proposal',
+                })
+              : b
+            patch({
+              ...branch,
+              messages: b.messages.map((x) =>
+                x === m ? { ...x, decision: accept ? 'accepted' : 'rejected', decidedAt: now() } : x,
+              ),
+            })
+            if (accept) {
+              setVersion('')
+              setRight(true)
+              setMobile('doc')
+              setFormat(false)
+            }
+            close()
+          }}
+        />,
+      )
+    }
     if (d.type === 'cloud' || (cloud && d.type === 'about'))
       return wrap(
         zh ? '云端工作区' : 'Cloud workspace',
@@ -597,7 +698,13 @@ function App({
           create={(item) => {
             setRight(true)
             if (cloud)
-              item.messages[0] = { ...item.messages[0], pending: true, opening: prefs.settings.lang }
+              item.messages[0] = {
+                ...item.messages[0],
+                pending: true,
+                opening: prefs.settings.lang,
+                engine: mode,
+                web: false,
+              }
             choose(item.id, item)
           }}
         />,
