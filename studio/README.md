@@ -18,8 +18,10 @@ This public preview has no accounts, research collection endpoint, model connect
 
 After enabling billing, Cloud Build, Cloud Run and Artifact Registry on the intended Google project, authorize the CLI and run `./deploy.sh PROJECT_ID` here. It rebuilds and deploys the public static site to asia-east2 with zero minimum instances. Staging contains only the generated dist directory, Dockerfile and static server. Never use the repository root as a deploy source. Per-instance limits do not enforce a total spending cap.
 
-## Preview release
+## Firebase Hosting
 
-Public static demo at https://forma-pl-theory.tonyzhou0608.chatgpt.site hosted on ChatGPT Sites. The staged directory contains only the built frontend and a hosting manifest. The Cloud Run script is for an optional subsequent migration. Browser storage is scoped to each host, so export before moving to a different URL.
+Use only Google infrastructure for this preview. For a project with Firebase Hosting enabled, run `npm ci`, `npm test` and `npm run build` here. After signing in to the Firebase CLI, run `firebase deploy --only hosting --project pl-theory-vooidtos` in this directory. Only the generated `dist/` folder is public. Browser storage is scoped to each host, so export before moving to a different URL.
+
+## Browser tests
 
 To test interactions, leave the preview server running and use `CHROME_BIN="/path/to/chromium" npm run test:browser` in a second terminal from this directory. The test opens a clean profile and uses sample data.
