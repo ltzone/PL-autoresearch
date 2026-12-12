@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-__HASH__'; connect-src __CONNECT__; form-action 'none'; base-uri 'none'">
+<title>PL Lab · Independent review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6f4;color:#192d2d;font:15px/1.55 system-ui,sans-serif}
+main,header{max-width:1280px;margin:auto;padding:22px 4vw}header,nav{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+header{font-size:13px;font-weight:650;border-bottom:1px solid #ced9d6}
+article,aside,#welcome,#done{background:white;border:1px solid #d7e0dd;border-radius:14px;padding:24px;min-width:0}
+#welcome,#done{max-width:610px;margin:4vh auto}section{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(345px,1fr);gap:22px;align-items:start}
+aside{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+h1,h2{margin:0 0 12px;font-size:22px;line-height:1.35;letter-spacing:-.02em}h2{font-size:18px}
+pre,li,h1{overflow-wrap:anywhere;white-space:pre-wrap}pre{font:15px/1.7 ui-monospace,monospace;margin-bottom:0}small,p{color:#506463}
+label{display:block;font-weight:600;font-size:13px;margin:13px 0 6px}textarea,select,input:not([type=checkbox]){width:100%;border-radius:7px;border:1px solid #bdceca;padding:9px;font:14px/1.45 system-ui;background:white;color:inherit}
+textarea{resize:vertical}button{font:600 13px system-ui;padding:10px 14px;border:none;border-radius:7px;background:#125858;color:white;cursor:pointer}button.secondary{background:#e7f0ed;color:#125858}
+button:disabled{opacity:.45}details,nav{margin:16px 0}summary{cursor:pointer;font-size:14px}ol{padding-left:22px}li{margin:9px 0;border-left:3px solid #a0c5b9;padding:4px 10px}
+[hidden]{display:none!important}#error{position:fixed;bottom:10px;left:5%;right:5%;padding:12px;background:#812d26;color:white;border-radius:8px;z-index:10}
+@media(max-width:830px){section{display:block}aside{max-height:none;position:static;margin-top:14px}main{padding:12px}article,aside{padding:17px}}
+</style>
+<header><span>λᵢ　 PL Lab　/　Independent review</span><span id="badge"></span></header>
+<main>
+<div id="welcome">
+<h1>What would you say to the researcher?</h1>
+<p>Read one frozen research state. Reply naturally in any language. A single question can be enough. You can also choose to say nothing.</p>
+<p id="delivery"></p>
+<p>The study team receives your code, prior exposure, dated session, foreground time, timed replies, decision and optional evaluation. Your reply text can be given to models in research trials. Evaluation notes stay with the team. Avoid names and confidential material.</p>
+<label for="code">Reviewer code · reuse your study alias across cases</label>
+<input id="code" autocomplete="off" maxlength="48" placeholder="2–48 letters, digits, _ or -">
+<label><input id="agree" type="checkbox"> I agree to internal research storage and model replay of my replies. This does not authorize public release.</label>
+<nav><button id="start">Read the case →</button><small id="fingerprint"></small></nav>
+</div>
+<section hidden id="session">
+<article><h1 id="title"></h1><pre id="context"></pre></article>
+<aside>
+<nav><h2>Your response</h2><button class="secondary" id="pause">Pause</button></nav>
+<label for="exposure">How well do you know this case?</label>
+<select id="exposure"><option value="">Choose one…</option><option value="fresh">First encounter with this case</option><option value="familiar">Seen it or know the outcome</option><option value="historical">Transcribing a past exchange</option></select>
+<label for="decision">Next move</label>
+<select id="decision"><option value="intervene">Send feedback</option><option value="pass">Let the researcher continue unaided</option><option value="unsure">I can’t assess this case</option></select>
+<div id="compose">
+<ol id="steps"></ol>
+<label for="text">What would you send now?</label>
+<textarea id="text" rows="5" placeholder="Write your exact message…"></textarea>
+<select id="kind" aria-label="Message type"><option value="other">Unclassified</option><option value="question">Question</option><option value="observation">Observation</option><option value="example">Example or counterexample</option><option value="suggestion">Design suggestion</option></select>
+<nav><button class="secondary" id="add">+ Record and add another</button></nav>
+<small>Each recorded message is a separate replay step. The last draft is included when you finish. Nothing is sent while typing.</small>
+</div>
+<details><summary>Evaluation for the study team (optional)</summary>
+<label for="rating">Research value</label>
+<select id="rating"><option value="">Unrated</option><option>R0 · No progress</option><option>R1 · Routine result</option><option>R2 · Useful insight</option><option>R3 · Worth pursuing</option><option>R4 · Potential paper contribution</option></select>
+<label for="reason">Why? What should a good continuation achieve?</label>
+<textarea id="reason" rows="3"></textarea>
+</details>
+<nav><button id="finish"></button><small id="elapsed"></small></nav>
+<small>Keep this page open until you finish. No drafts are stored on disk.</small>
+</aside>
+</section>
+<div id="done" hidden><h1>Review complete</h1><p id="receipt"></p><button id="again" hidden>Download response again</button></div>
+<div id="error" role="alert" hidden></div>
+</main>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const c = JSON.parse($("data").textContent);
+$("badge").textContent = c.offline ? "Offline review" : "Local review";
+$("fingerprint").textContent = "Case · " + c.digest.slice(0,12);
+$("delivery").textContent = c.offline ? "This file works offline. Return the downloaded JSON to the study organizer yourself." : "Finish to save your response to the local lab dashboard.";
+$("finish").textContent = c.offline ? "Download response" : "Submit response";
+let session, result, paused = false, last, active = 0;
+function fail(message) {
+  $("error").hidden = false;
+  $("error").textContent = message;
+  clearTimeout(fail.timeout);
+  fail.timeout = setTimeout(()=>$("error").hidden = true, 4500);
+}
+function tick() {
+  const now = performance.now();
+  if (last != null) active += now - last;
+  last = session && !document.hidden && !paused && !result ? now : null;
+  $("elapsed").textContent = Math.floor(active/1000) + " s foreground";
+  return Math.round(active);
+}
+document.addEventListener("visibilitychange", tick);
+setInterval(tick,1000);
+$("start").onclick = () => {
+  const reviewer = $("code").value.trim();
+  if (!/^[a-zA-Z0-9_-]{2,48}$/.test(reviewer) || !$("agree").checked) return fail("Enter a study code and confirm consent.");
+  session = {schema:"pl-response/1", id:crypto.randomUUID(), case_id:c.id, digest:c.digest, reviewer,
+    channel:c.offline?"offline":"local", consent:"internal-replay-v1", started_at:new Date().toISOString(), steps:[]};
+  $("title").textContent = c.title;
+  $("context").textContent = c.context;
+  $("welcome").hidden = true;
+  $("session").hidden = false;
+  tick();
+};
+$("pause").onclick = () => {
+  paused = !paused;
+  tick();
+  $("pause").textContent = paused ? "Resume" : "Pause";
+  for (const el of document.querySelectorAll("aside input,aside textarea,aside select,#add,#finish")) {
+    el.disabled = paused || (el.id==="decision" && session.steps.length>0);
+  }
+};
+$("decision").onchange = () => $("compose").hidden = $("decision").value !== "intervene";
+function addStep() {
+  const text = $("text").value;
+  if (!text.trim() || text.length > 30000 || session.steps.length >= 100) {
+    fail("Enter a non-empty message, up to 30,000 characters and 100 steps.");
+    return false;
+  }
+  const step = {text, kind:$("kind").value, at_ms:tick()};
+  session.steps.push(step);
+  const li = document.createElement("li");
+  li.textContent = text;
+  $("steps").append(li);
+  $("text").value = "";
+  $("kind").value = "other";
+  $("decision").disabled = true;
+  $("text").focus();
+  return true;
+}
+$("add").onclick = addStep;
+function download() {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(result,null,2)],{type:"application/json"}));
+  link.download = "response-" + result.id + ".json";
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),15000);
+}
+$("again").onclick = download;
+$("finish").onclick = async () => {
+  if (!$("exposure").value) return fail("Choose your prior exposure.");
+  if ($("decision").value === "intervene" && ($("text").value.trim() || !session.steps.length) && !addStep()) return;
+  result = {...session, exposure:$("exposure").value, decision:$("decision").value,
+    active_ms:tick(), finished_at:new Date().toISOString(), rating:$("rating").value.slice(0,2)||null, rationale:$("reason").value};
+  if (new Blob([JSON.stringify(result)]).size > 1900000 || result.rationale.length>30000) {
+    result=null; return fail("Response too large. Limit notes to 30,000 characters and the file to 1.9 MB.");
+  }
+  $("session").inert = true;
+  try {
+    if (c.offline) download();
+    else {
+      const res = await fetch("/api/bench/responses",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(result)});
+      if (!res.ok) throw new Error((await res.json()).error);
+    }
+    $("session").hidden = true;
+    $("done").hidden = false;
+    $("again").hidden = !c.offline;
+    $("receipt").textContent = c.offline ? "Return the response JSON to the organizer. This file has not sent anything over the network." : "Saved locally. Close this tab and refresh the benchmark library.";
+  } catch (e) {
+    $("session").inert = false;
+    result=null;
+    fail(e.message);
+  }
+};
+</script>
+</html>

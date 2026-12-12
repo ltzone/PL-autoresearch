@@ -1,0 +1,37 @@
+{
+  "id": "R-0000",
+  "title": "Template Exploration",
+  "generator": "Simplification",
+  "level": "L2",
+  "stage": "E1",
+  "status": "queued",
+  "population": "B-distilled",
+  "skill_epoch": "V0",
+  "matrix_cell": null,
+  "tags": [],
+  "parent_ids": [],
+  "provenance": "autonomous",
+  "created_at": null,
+  "completed_at": null,
+  "model": null,
+  "budget_minutes": 20,
+  "cost": {
+    "wall_clock_seconds": 0,
+    "llm_tokens_in": 0,
+    "llm_tokens_out": 0,
+    "estimated_usd": 0.0
+  },
+  "summary": {
+    "question": "",
+    "finding": "",
+    "key_example": "",
+    "evidence": []
+  },
+  "lean_audit": null,
+  "review": {
+    "reviewed": false,
+    "latest_rating": null,
+    "latest_action": null,
+    "reviewed_at": null
+  }
+}

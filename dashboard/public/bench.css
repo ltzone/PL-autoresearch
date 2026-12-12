@@ -1,0 +1,19 @@
+.bench-layout{display:grid;grid-template-columns:minmax(220px,26%) minmax(0,1fr);gap:20px;align-items:start;max-width:1180px;margin:auto}
+.bench .panel{padding:clamp(15px,2.5vw,32px);min-width:0;overflow-wrap:anywhere}
+.bench h3{font-size:19px;margin:4px 0 10px;letter-spacing:-.02em}
+.bench p,.bench small{color:var(--text-muted);margin:0 0 12px}
+.bench small{font:11px var(--font-mono);display:block}
+.bench .btn{text-decoration:none}
+.bench .field textarea,.bench pre{font:14px/1.6 var(--font-mono);white-space:pre-wrap;overflow-wrap:anywhere}
+.bench select{max-width:100%}
+.bench .input-sm{width:100%;padding:10px}
+.bench details{padding:14px 0;border-block:1px solid var(--border);margin-top:18px;margin-bottom:18px}
+.bench summary{cursor:pointer;font-weight:600}
+.bench details small{margin-top:18px}
+.bench .case-list{margin-top:10px;max-height:65vh;overflow:auto}
+.bench .case-list button{padding:15px;border-radius:9px;background:white;border:1px solid var(--border);font:600 14px/1.45 var(--font-sans);text-align:left;width:100%;margin-bottom:7px;cursor:pointer;overflow-wrap:anywhere}
+.bench .case-list button.chosen,.bench .case-list button:hover{background:#eaf4f0;border-color:#679684}
+.bench .prefix{background:#f1f7f5;padding:18px;border-radius:10px}
+.bench .filter-row,.bench #trace,.bench .prefix p{margin-top:12px}
+.bench #import-result{white-space:pre-wrap;margin-bottom:12px}
+@media(max-width:760px){.bench-layout{display:block}.bench .case-list{max-height:180px}.tabs{max-width:100%;overflow:auto}.tab{white-space:nowrap}.topbar-controls{flex-wrap:wrap}.topbar{position:static}}

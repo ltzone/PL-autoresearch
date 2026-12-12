@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PL-Autoresearch · DIT Lab Dashboard</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/bench.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">λᵢ</span>
+      <div>
+        <div class="brand-title">PL-Autoresearch Lab</div>
+        <div class="brand-sub">Disjoint Intersection Types · Continuous Meta-Study</div>
+      </div>
+    </div>
+
+    <nav class="tabs" id="nav-tabs" role="tablist">
+      <button class="tab active" data-tab="inbox">
+        Inbox <span class="tab-badge" id="inbox-unread-badge">0</span>
+      </button>
+      <button class="tab" data-tab="bench">Replay Lab</button>
+      <button class="tab" data-tab="map">Research Map</button>
+      <button class="tab" data-tab="tree">Research Tree</button>
+      <button class="tab" data-tab="skills">Skill Evolution</button>
+      <button class="tab" data-tab="metrics">Backlog &amp; Metrics</button>
+    </nav>
+
+    <div class="topbar-controls">
+      <label class="toggle-chip" title="Hide Skill Epoch, Population, and Agent Prediction until you submit your review">
+        <input type="checkbox" id="blinded-toggle" checked />
+        <span>Blinded Review</span>
+      </label>
+      <label class="toggle-chip demo-chip" title="Client-side sample preview only; never writes to repo files">
+        <input type="checkbox" id="demo-toggle" />
+        <span>Preview Sample Data</span>
+      </label>
+      <button class="btn btn-ghost btn-sm" id="refresh-btn" title="Reload from disk">↻ Refresh</button>
+    </div>
+  </header>
+
+  <div class="demo-banner hidden" id="demo-banner">
+    <strong>Preview Mode Active (Read-Only)</strong> — Showing illustrative DIT sample data so you can inspect the dashboard UI. Real repository files under <code>research/</code>, <code>explorations/</code>, and <code>skills/</code> are untouched. Toggle off to return to live workspace data.
+  </div>
+
+  <main class="main-shell" id="app-main"></main>
+
+  <!-- Slide-over / Modal for New Task -->
+  <div class="modal-backdrop hidden" id="task-modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="task-modal-heading">Queue New Exploration</h3>
+        <button class="btn-icon" id="close-task-modal">✕</button>
+      </div>
+      <form id="new-task-form" class="form-stack">
+        <label class="field">
+          <span>Research Question / Title</span>
+          <input type="text" name="title" required placeholder="e.g., Can recursive opening eliminate explicit functorial maps?" />
+        </label>
+        <div class="form-grid-2">
+          <label class="field">
+            <span>Idea Generator</span>
+            <select name="generator">
+              <option>Combination</option>
+              <option selected>Simplification</option>
+              <option>Generalization</option>
+              <option>Explanation</option>
+              <option>Unification</option>
+              <option>Counterexample</option>
+              <option>Application</option>
+              <option>Analogy</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Exploration Depth</span>
+            <select name="stage">
+              <option value="E1" selected>E1 · Exploration (10–20 min)</option>
+              <option value="E2">E2 · Development (1–2 h)</option>
+              <option value="E3">E3 · Verification (Lean + Paper)</option>
+            </select>
+          </label>
+        </div>
+        <div class="form-grid-3">
+          <label class="field">
+            <span>Task Level</span>
+            <select name="level">
+              <option value="L1">L1 · Math Problem</option>
+              <option value="L2" selected>L2 · Calculus / Feature</option>
+              <option value="L3">L3 · Design Explanation</option>
+              <option value="L4">L4 · New Abstraction</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Population</span>
+            <select name="population">
+              <option value="A-frozen">A · Frozen Baseline</option>
+              <option value="B-distilled" selected>B · Distilled Expert Skill</option>
+              <option value="C-self-reflect">C · Autonomous Reflection</option>
+              <option value="D-contrarian">D · Alternative Paradigm</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Matrix Cell (optional)</span>
+            <input type="text" name="matrix_cell" placeholder="tdos:recursive" />
+          </label>
+        </div>
+        <label class="field">
+          <span>Initial Framing / Motivation (optional)</span>
+          <textarea name="notes" rows="3" placeholder="Brief motivation or specific angle to investigate..."></textarea>
+        </label>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" id="cancel-task-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create Exploration Workspace</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast"></div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

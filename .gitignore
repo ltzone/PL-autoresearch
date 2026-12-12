@@ -1,0 +1,29 @@
+# Human-only research notes stay local.
+/admin/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Node / Dashboard runtime
+dashboard/node_modules/
+dashboard/.cache/
+
+# Lean 4 build artifacts inside explorations or seeds
+**/.lake/build/
+**/.lake/packages/
+
+# Temporary agent worktrees or scratch
+.worktrees/
+*.tmp
+*.log
+
+# Local, consent-scoped expert data. Keep raw replies out of commits.
+research/replay_bench/interventions/private/

@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "initialized_from_corpus": false,
+  "updated_at": null,
+  "note": "Skeleton DIT feature matrix. Populate cells from literature/papers/*.txt before starting the pilot.",
+  "rows": [
+    {
+      "id": "elaboration",
+      "label": "Elaboration (Coherence)",
+      "description": "Type-directed translation into a target calculus with coherence proof"
+    },
+    {
+      "id": "tdos",
+      "label": "TDOS (Direct Semantics)",
+      "description": "Type-Directed Operational Semantics with direct casting/typed reduction"
+    },
+    {
+      "id": "lazy-tdos",
+      "label": "Lazy / View-based TDOS",
+      "description": "Deferred adaptation / contextual views reducing eager casting"
+    },
+    {
+      "id": "call-by-need",
+      "label": "Call-by-Need / Non-strict",
+      "description": "Lazy evaluation with sharing or call-by-name operational semantics"
+    }
+  ],
+  "columns": [
+    {
+      "id": "bcd",
+      "label": "BCD Distributivity"
+    },
+    {
+      "id": "polymorphism",
+      "label": "Disjoint Polymorphism"
+    },
+    {
+      "id": "recursive",
+      "label": "Recursive Types"
+    },
+    {
+      "id": "records-cp",
+      "label": "Records / CP"
+    },
+    {
+      "id": "gradual",
+      "label": "Gradual Typing"
+    },
+    {
+      "id": "effects",
+      "label": "State & Effects"
+    },
+    {
+      "id": "union-bottom",
+      "label": "Union / Bottom"
+    }
+  ],
+  "cells": {}
+}

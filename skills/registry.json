@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "current_epoch": "V0",
+  "epochs": [
+    {
+      "id": "V0",
+      "created_at": "2026-12-12T21:45:00+08:00",
+      "note": "Initial empty skill baseline (before expert feedback distillation)",
+      "skill_ids": []
+    }
+  ],
+  "skills": []
+}
