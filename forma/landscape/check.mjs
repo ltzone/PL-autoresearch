@@ -9,12 +9,27 @@ const b = JSON.parse(
       new URL('../../protocol/examples/landscape.json', import.meta.url),
   ),
 )
+// A private catalog can also be supplied. Only change the in-memory mock.
+const cited = b.papers[0]
+Object.assign(cited, {
+  authors: cited.authors || ['Ada Example', 'Alex Example'],
+  year: cited.year || 2020,
+  citation: cited.citation || 'Synthetic proceedings',
+  url: cited.url || 'https://example.org/paper',
+})
+const cell = b.matrices[0].cells[0]
+cell.summary = 'See ' + cited.id + ', then compare ' + b.papers[1].id + '.'
+b.ideas[0].tension = 'Previous work (' + cited.id + ').'
 const browser = await chromium.launch({
   executablePath: process.env.CHROME_BIN,
 })
 const errors = []
 try {
-  const p = await browser.newPage({ locale: 'en-US', colorScheme: 'light' })
+  const p = await browser.newPage({
+    locale: 'en-US',
+    colorScheme: 'light',
+    hasTouch: true,
+  })
   p.setDefaultTimeout(6000)
   p.on('pageerror', (e) => errors.push(e.message))
   let a = emptyActivity(),
@@ -108,6 +123,46 @@ try {
   await nav('Ideas')
   assert.equal(await p.locator('.desk .line').count(), b.ideas.length)
   await p.locator('.desk .line').first().click()
+  const preview = p.locator('.paper-preview')
+  const citation = p
+    .locator('.detail:visible .citation')
+    .filter({ hasText: cited.id })
+    .first()
+  const back = p.getByRole('button', { name: 'Back to reference' })
+  const expectPaper = async () => {
+    await back.waitFor()
+    assert.equal(
+      await p.locator('.detail:visible h2').first().innerText(),
+      cited.title,
+    )
+    assert.equal(await p.locator('.desk h1').innerText(), 'Literature')
+  }
+  await p.locator('textarea').fill('Keep this draft.')
+  await citation.hover()
+  await preview.waitFor()
+  assert.equal(await preview.locator('strong').innerText(), cited.title)
+  assert.equal(
+    await preview.locator('.paper-authors').innerText(),
+    cited.authors.join(', '),
+  )
+  assert.equal(
+    await preview.locator('.paper-venue').innerText(),
+    cited.citation,
+  )
+  assert.equal(
+    await preview.locator('.paper-key span').innerText(),
+    String(cited.year),
+  )
+  assert.equal(
+    await preview
+      .getByRole('link', { name: 'Publication' })
+      .getAttribute('href'),
+    cited.url,
+  )
+  await preview.getByRole('link', { name: 'View in Literature' }).click()
+  await expectPaper()
+  await back.click()
+  assert.equal(await p.locator('textarea').inputValue(), 'Keep this draft.')
   await click('Queue E1')
   await click('Cancel queued')
   await click('Retry')
@@ -158,6 +213,18 @@ try {
     kind: 'finding',
     text: [
       '## Saved example',
+      '',
+      'See ' +
+        cited.id +
+        ' or `' +
+        cited.id +
+        '`. Ignore prefix' +
+        cited.id +
+        'suffix.',
+      '',
+      '```',
+      cited.id,
+      '```',
       '',
       'Given $x : A$ and \\(y : B\\), check the pair.',
       '',
@@ -216,7 +283,7 @@ try {
   assert.equal(await message.locator('math msqrt').count(), 1)
   assert.equal(await message.locator('p code').first().textContent(), '\\(x\\)')
   assert.ok(
-    (await message.locator('pre code').textContent()).includes(
+    (await message.locator('pre code').last().textContent()).includes(
       '$x$ and \\[foo\\]',
     ),
   )
@@ -228,14 +295,16 @@ try {
     'Check the base rule.',
   )
   assert.match(
-    await message.locator('pre code').textContent(),
+    await message.locator('pre code').last().textContent(),
     /[*][*]literal[*][*]/,
   )
   assert.equal(
-    await message.locator('a').getAttribute('rel'),
+    await message.getByRole('link', { name: 'Source' }).getAttribute('rel'),
     'noopener noreferrer',
   )
   assert.equal(await message.locator('img,b').count(), 0)
+  assert.equal(await message.locator('.citation').count(), 2)
+  assert.equal(await message.locator('pre .citation').count(), 0)
   await p.evaluate(() => document.fonts.ready)
   assert.ok(
     await p.evaluate(() =>
@@ -271,7 +340,28 @@ try {
   await p.keyboard.press('Escape')
   await nav('Matrix')
   await p.locator('td button').first().click()
-  await p.locator('.detail').waitFor()
+  await citation.focus()
+  await preview.waitFor()
+  await p.keyboard.press('Escape')
+  await preview.waitFor({ state: 'hidden' })
+  await citation.click()
+  await expectPaper()
+  await p.keyboard.press('Escape')
+  await citation.waitFor()
+  await p.setViewportSize({ width: 390, height: 810 })
+  await citation.tap()
+  await preview.waitFor()
+  const rect = await preview.boundingBox()
+  assert.ok(
+    rect.x >= 0 &&
+      rect.x + rect.width <= 390 &&
+      rect.y >= 0 &&
+      rect.y + rect.height <= 810,
+  )
+  await preview.getByRole('link', { name: 'View in Literature' }).tap()
+  await expectPaper()
+  await back.click()
+  await p.setViewportSize({ width: 1280, height: 720 })
   await p.keyboard.press('Escape')
   await nav('Lineage')
   assert.equal(await p.locator('.desk .line').count(), b.papers.length)

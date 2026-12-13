@@ -1,3 +1,4 @@
+import { Citation, useCitations } from './Citations.jsx'
 import React, { lazy, memo, Suspense } from 'react'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
@@ -5,6 +6,7 @@ import './message.css'
 
 // Keep agent content passive. External resources load only on a user's click.
 const components = {
+  cite: Citation,
   img: ({ alt }) => alt || null,
   a: ({ href, children }) =>
     /^https?:\/\//i.test(href) ? (
@@ -21,7 +23,6 @@ const components = {
   ),
 }
 
-const plugins = [remarkGfm]
 const MathMarkdown = lazy(() => import('./MathMarkdown.jsx'))
 
 // A malformed response or a missing math chunk must not close the workspace.
@@ -40,6 +41,8 @@ class MessageBoundary extends React.Component {
 }
 
 export default memo(function Message({ text }) {
+  const { remarkCitations } = useCitations()
+  const plugins = [remarkGfm, remarkCitations]
   if (!text) return null
   const hasMath = /\$|\\[([]|(?:\x60{3,}|~{3,})\s*math\b/.test(text)
   const plain = (
@@ -52,7 +55,9 @@ export default memo(function Message({ text }) {
       <MessageBoundary text={text}>
         {hasMath ? (
           <Suspense fallback={plain}>
-            <MathMarkdown components={components}>{text}</MathMarkdown>
+            <MathMarkdown remarkPlugins={plugins} components={components}>
+              {text}
+            </MathMarkdown>
           </Suspense>
         ) : (
           plain

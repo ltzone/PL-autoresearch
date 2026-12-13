@@ -23,3 +23,7 @@ Run `CHROME_BIN=/path/to/chrome node check.mjs http://127.0.0.1:4173` against th
 The display controls are available before sign-in, in the workspace header and inside the detail panel. Choose English or Simplified Chinese, light or dark mode, and Inter, system, serif or mono. Preferences stay in local browser storage. Research content stays in its original language.
 
 Task findings, checkpoints and results support GitHub-flavored Markdown. Use `$…$` or `\(…\)` for inline math and `$$…$$` or `\[…\]` for display math. KaTeX and its fonts load from the same origin. Code spans and ordinary fenced code blocks preserve literal formulas. External images render as alt text. HTML remains inert. Rendering affects only the display.
+
+## Paper references
+
+Hover over a paper ID or focus it with the keyboard to preview its title, authors, year and publication details when available. Tap the ID on touch screens to open the preview. Choose **View in Literature** for the full entry or **Publication** for the source. Use **Back** to return to the original panel with unsent guidance intact. Only paper IDs in the current workspace are linked. Formulas, existing links and fenced code stay untouched.

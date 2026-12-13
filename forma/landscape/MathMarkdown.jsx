@@ -1,12 +1,10 @@
 import React from 'react'
 import Markdown from 'react-markdown'
-import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
 import rehypeKatex from 'rehype-katex'
 import { latexDelimiters } from './latex.mjs'
 import 'katex/dist/katex.min.css'
 
-const syntax = [remarkGfm, remarkMath, latexDelimiters]
 const render = [
   [
     rehypeKatex,
@@ -20,6 +18,7 @@ const render = [
   ],
 ]
 
-export default function MathMarkdown(props) {
+export default function MathMarkdown({ remarkPlugins, ...props }) {
+  const syntax = [...remarkPlugins, remarkMath, latexDelimiters]
   return <Markdown {...props} remarkPlugins={syntax} rehypePlugins={render} />
 }

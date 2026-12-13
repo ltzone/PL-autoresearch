@@ -1,4 +1,8 @@
 const zh = {
+  Back: '返回',
+  'View in Literature': '在文献中查看',
+  Publication: '原文',
+  'Back to reference': '返回引用处',
   Font: '字体',
   System: '系统字体',
   Serif: '衬线体',

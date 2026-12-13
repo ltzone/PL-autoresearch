@@ -1,6 +1,7 @@
+import { Citations, Cited } from './Citations.jsx'
 import Message from './Message'
 import Preferences, { useUI } from './Preferences'
-import React, { useEffect, useState, useRef } from 'react'
+import React, { useEffect, useState, useRef, useCallback } from 'react'
 import {
   Layers,
   BookOpen,
@@ -16,6 +17,7 @@ import {
   RefreshCw,
   ChevronRight,
   ArrowRight,
+  ArrowLeft,
   LogOut,
   Menu,
   X,
@@ -138,12 +140,23 @@ function Empty({ children }) {
 export default function Board({ b, initial, client, repo, close }) {
   const { tr, locale } = useUI()
   const [snapshot, setSnapshot] = useState(initial),
-    [page, setPage] = useState('Overview'),
+    [basePage, setPage] = useState('Overview'),
     [menu, setMenu] = useState(false)
   const [focus, setFocus] = useState(null),
-    [query, setQuery] = useState(''),
+    [baseQuery, setQuery] = useState(''),
     [tier, setTier] = useState('All'),
     [matrixIndex, setMatrixIndex] = useState(0)
+  const reading = focus?.reading
+  const page = reading ? 'Literature' : basePage
+  const query = reading ? '' : baseQuery
+  const openReference = useCallback(
+    (paper) => setFocus((current) => ({ ...current, reading: paper })),
+    [],
+  )
+  const backToReference = () =>
+    setFocus((current) =>
+      current?.reading ? { ...current, reading: null } : null,
+    )
   const [error, setError] = useState(''),
     [busy, setBusy] = useState(false),
     [synced, setSynced] = useState(Date.now())
@@ -198,7 +211,9 @@ export default function Board({ b, initial, client, repo, close }) {
   useEffect(() => {
     const key = (e) => {
       if (e.key === 'Escape') {
-        setFocus(null)
+        if (e.defaultPrevented || document.querySelector('.paper-preview'))
+          return
+        backToReference()
         setMenu(false)
       }
       if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
@@ -304,16 +319,20 @@ export default function Board({ b, initial, client, repo, close }) {
       {cellLabel(m, c)}
     </button>
   )
-  function detail(x) {
-    if (focus.type === 'cell') {
+  function detail(x, type) {
+    if (type === 'cell') {
       const m = focus.m
       return (
         <>
           <h2>{cellLabel(m, x)}</h2>
-          <p>{x.summary}</p>
+          <p>
+            <Cited text={x.summary} />
+          </p>
           <Block title="Known obstacles">
             {x.obstacles?.map((o) => (
-              <p key={o}>{o}</p>
+              <p key={o}>
+                <Cited text={o} />
+              </p>
             ))}
           </Block>
           <Block title="Research ideas">{list(ideasAt(m, x), ideaRow)}</Block>
@@ -325,13 +344,14 @@ export default function Board({ b, initial, client, repo, close }) {
         </>
       )
     }
-    if (focus.type === 'paper') {
+    if (type === 'paper') {
       const edges = b.lineage.filter((e) =>
         [e.paper_id, e.parent_paper_id].includes(x.id),
       )
       return (
         <>
-          <h2>{x.title}</h2>
+          <h2 id={'paper-' + x.id}>{x.title}</h2>
+          <small>{[x.id, x.year].filter(Boolean).join(' · ')}</small>
           <p>{x.authors?.join(', ')}</p>
           <small>{x.citation}</small>
           {/^https?:\/\//.test(x.url) && (
@@ -341,7 +361,9 @@ export default function Board({ b, initial, client, repo, close }) {
               </a>
             </p>
           )}
-          <Block title="Key mechanisms">{x.summary}</Block>
+          <Block title="Key mechanisms">
+            {x.summary && <Cited text={x.summary} />}
+          </Block>
           <Block title="Matrix positions">
             {b.matrices.flatMap((m) =>
               m.cells
@@ -363,7 +385,9 @@ export default function Board({ b, initial, client, repo, close }) {
                     e.paper_id === x.id ? e.parent_paper_id : e.paper_id,
                   ])[0],
                 )}
-                <p>{e.evidence}</p>
+                <p>
+                  <Cited text={e.evidence} />
+                </p>
               </div>
             ))}
           </Block>
@@ -373,12 +397,14 @@ export default function Board({ b, initial, client, repo, close }) {
         </>
       )
     }
-    if (focus.type === 'idea') {
+    if (type === 'idea') {
       const related = tasks.filter((t) => ideaFor(t)?.id === x.id)
       return (
         <>
           <h2>{x.title}</h2>
-          <p>{x.question}</p>
+          <p>
+            <Cited text={x.question} />
+          </p>
           {related.map(taskRow)}
           {client && !related.some(active) && (
             <QueueForm
@@ -415,9 +441,15 @@ export default function Board({ b, initial, client, repo, close }) {
               )
             })}
           </Block>
-          <Block title="Motivating example">{x.example}</Block>
-          <Block title="Core tension">{x.tension}</Block>
-          <Block title="First test">{x.litmus_test}</Block>
+          <Block title="Motivating example">
+            {x.example && <Cited text={x.example} />}
+          </Block>
+          <Block title="Core tension">
+            {x.tension && <Cited text={x.tension} />}
+          </Block>
+          <Block title="First test">
+            {x.litmus_test && <Cited text={x.litmus_test} />}
+          </Block>
           <Block title="Anchor papers">
             {papers(x.paper_ids).map(paperRow)}
           </Block>
@@ -441,7 +473,9 @@ export default function Board({ b, initial, client, repo, close }) {
             onStop={client ? () => act('stop') : null}
           />
         )}
-        <p>{x.instruction}</p>
+        <p>
+          <Cited text={x.instruction} />
+        </p>
         {client && !active(x) && ideaFor(x) && (
           <button className="link" onClick={() => choose('idea', ideaFor(x))}>
             {tr('Open idea to start another run')} <ArrowRight />
@@ -506,7 +540,7 @@ export default function Board({ b, initial, client, repo, close }) {
                 .filter((i) => i.checkpoint_id === e.id)
                 .map((i) => (
                   <p key={i.id}>
-                    {tr('Guidance')} · {i.text}
+                    {tr('Guidance')} · <Cited text={i.text} />
                   </p>
                 ))}
             </div>
@@ -682,6 +716,46 @@ export default function Board({ b, initial, client, repo, close }) {
       taskRow,
     )
   }
+  function panel(type, item, linked) {
+    return (
+      <aside
+        className="detail"
+        key={(linked ? 'linked-' : '') + type + item.id}
+        hidden={!!reading && !linked}
+      >
+        <header>
+          {linked ? (
+            <button
+              autoFocus
+              onClick={backToReference}
+              aria-label={tr('Back to reference')}
+              title={tr('Back to reference')}
+            >
+              <ArrowLeft />
+              {tr('Back')}
+            </button>
+          ) : (
+            <>
+              <PanelRight />
+              {tr(type)} · {short(item.id)}
+            </>
+          )}
+          <div className="spacer" />
+          <Preferences />
+          <button
+            aria-label={tr('Close')}
+            onClick={() => (linked ? show('Literature') : setFocus(null))}
+          >
+            <X />
+          </button>
+        </header>
+        <article>
+          {error && <div role="alert">{tr(error)}</div>}
+          {detail(item, type)}
+        </article>
+      </aside>
+    )
+  }
   return (
     <div className="shell">
       {menu && (
@@ -764,28 +838,15 @@ export default function Board({ b, initial, client, repo, close }) {
         </div>
       </div>
       {focus && (
-        <>
+        <Citations papers={b.papers} open={openReference}>
           <button
             className="shade"
             aria-label={tr('Dismiss')}
-            onClick={() => setFocus(null)}
+            onClick={backToReference}
           />
-          <aside className="detail" key={focus.type + selected.id}>
-            <header>
-              <PanelRight />
-              {tr(focus.type)} · {short(selected.id)}
-              <div className="spacer" />
-              <Preferences />
-              <button aria-label={tr('Close')} onClick={() => setFocus(null)}>
-                <X />
-              </button>
-            </header>
-            <article>
-              {error && <div role="alert">{tr(error)}</div>}
-              {detail(selected)}
-            </article>
-          </aside>
-        </>
+          {panel(focus.type, selected, false)}
+          {reading && panel('paper', reading, true)}
+        </Citations>
       )}
     </div>
   )
