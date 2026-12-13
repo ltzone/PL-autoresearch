@@ -10,7 +10,8 @@ INDEX_PATH = ROOT / "literature" / "index.json"
 
 
 def main() -> int:
-    index = json.loads(INDEX_PATH.read_text(encoding="utf-8"))
+    source = INDEX_PATH if INDEX_PATH.exists() else ROOT / "templates" / "literature" / "index.json"
+    index = json.loads(source.read_text(encoding="utf-8"))
     indexed_files = {p.get("filename") for p in index.get("papers", []) if p.get("filename")}
 
     txt_files = sorted(PAPERS_DIR.glob("*.txt"))

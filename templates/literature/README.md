@@ -1,5 +1,7 @@
 # Literature Corpus
 
+These are empty public templates. Copy the JSON files to the local ignored literature/ directory only for a new pilot. Keep populated files in private storage.
+
 Place plain-text (`.txt`) versions of related HKUPLG and Disjoint Intersection Types (DIT) papers in `literature/papers/`.
 
 ## Initialization Workflow

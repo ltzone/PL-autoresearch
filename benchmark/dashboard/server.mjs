@@ -194,7 +194,9 @@ function loadActiveSkillDocs() {
 
 function buildState() {
   const litIndex = readJsonSafe(PATHS.litIndex, { papers: [] });
-  const litMatrix = readJsonSafe(PATHS.litMatrix, { rows: [], columns: [], cells: {} });
+  const litMatrix = readJsonSafe(PATHS.litMatrix,
+    readJsonSafe(path.join(ROOT, "templates", "literature", "feature_matrix.json"),
+      { rows: [], columns: [], cells: {} }));
   const backlog = readJsonSafe(PATHS.backlog, { next_id: 1, tasks: [] });
   const graph = readJsonSafe(PATHS.graph, { nodes: [], edges: [] });
   const reviews = readJsonlSafe(PATHS.reviews);
