@@ -35,3 +35,10 @@ research/replay_bench/interventions/private/
 .forma/
 /workspaces/
 /private-data/
+
+# Local DIT pilot inputs preserved for private migration
+/literature/papers/*.txt
+/literature/ideas/
+/literature/idea_bank.json
+/literature/FEATURE_MATRIX.md
+/literature/RESEARCH_IDEAS.md
