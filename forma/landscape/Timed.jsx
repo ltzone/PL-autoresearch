@@ -7,6 +7,7 @@ import {
   maxRounds,
   stopping,
   t3Turn,
+  t3WebLink,
   latest,
 } from '../shared/workspace.mjs'
 import { Clock, Play } from 'lucide-react'
@@ -113,12 +114,7 @@ export function TimedProgress({ a, task, busy, onStop }) {
   const seconds = Math.max(0, Math.ceil((end - time) / 1000))
   const round = a.runs.filter((r) => r.task_id === task.id).length
   const events = log(a, task)
-  const ref = t3Turn(a, task)
-  const link =
-    typeof ref?.link === 'string' &&
-    ref.link.startsWith('https://app.t3.codes/threads/')
-      ? ref.link
-      : null
+  const link = t3WebLink(t3Turn(a, task))
   const harness = latest(a, task)?.harness
   const stopRequested = stopping(a, task)
   const status = !running

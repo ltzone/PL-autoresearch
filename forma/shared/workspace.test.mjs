@@ -1,6 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { emptyActivity, enqueue, workspace, decide } from './workspace.mjs'
+import {
+  emptyActivity,
+  enqueue,
+  workspace,
+  decide,
+  t3WebLink,
+} from './workspace.mjs'
 import { readFileSync } from 'node:fs'
 const b = JSON.parse(
   readFileSync(
@@ -67,4 +73,24 @@ test('only explicitly bounded minutes and same-idea reports are accepted', () =>
   assert.equal(a.tasks.length, 0)
   const t = enqueue(a, b, 'i1', '', 'test', { minutes: 240 })
   assert.equal(t.budget_minutes, 240)
+})
+
+test('T3 links resolve only to the recorded thread on the T3 web app', () => {
+  const threadId = 'mcp:launch:example'
+  const url = 'https://app.t3.codes/threads/demo/mcp%3Alaunch%3Aexample'
+  for (const link of [
+    url,
+    't3-thread://v2/demo/' + threadId,
+    '[Test](t3-thread://v2/demo/' + threadId + ')',
+  ]) {
+    assert.equal(t3WebLink({ threadId, link }), url)
+  }
+  for (const link of [
+    null,
+    '[Test](https://example.com/threads/demo/' + threadId + ')',
+    't3-thread://v2/demo/other',
+    url + '/extra',
+  ]) {
+    assert.equal(t3WebLink({ threadId, link }), null)
+  }
 })

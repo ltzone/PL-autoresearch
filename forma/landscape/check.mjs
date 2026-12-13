@@ -84,7 +84,7 @@ try {
   const task = a.tasks[1]
   assert.equal(task.budget_minutes, 12)
   task.status = 'running'
-  const link = 'https://app.t3.codes/threads/example/test'
+  const link = 'https://app.t3.codes/threads/example/mcp%3Alaunch%3Atest'
   a.events.push({
     id: 'link',
     run_id: 'sample',
@@ -94,10 +94,10 @@ try {
       turnPrefix +
       JSON.stringify({
         id: 'sample',
-        threadId: 'test',
+        threadId: 'mcp:launch:test',
         runId: 'round',
         projectId: 'project',
-        link,
+        link: '[Synthetic](t3-thread://v2/example/mcp:launch:test)',
       }),
   })
   a.runs.push({

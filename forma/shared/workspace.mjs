@@ -276,6 +276,18 @@ export function browserRequest(token) {
 
 // Persist the provider IDs in v1 progress events. Keep old CLI reports readable.
 export const turnPrefix = 'T3 turn · '
+// The CLI returns a web URL. MCP can wrap a native deep link in Markdown.
+export function t3WebLink(ref) {
+  if (typeof ref?.link !== 'string') return null
+  const target = ref.link.match(/\]\(([^()]+)\)$/)?.[1] ?? ref.link
+  const match = target.match(
+    /^(?:t3-thread:\/\/v2|https:\/\/app\.t3\.codes\/threads)\/([\w-]+)\/([\w.%:-]+)$/,
+  )
+  if (!match || !ref.threadId || ['.', '..'].includes(ref.threadId)) return null
+  const id = encodeURIComponent(ref.threadId)
+  if (match[2] !== ref.threadId && match[2] !== id) return null
+  return 'https://app.t3.codes/threads/' + match[1] + '/' + id
+}
 export function t3Turn(a, t) {
   const e = log(a, t).findLast(
     (e) => e.kind === 'progress' && e.text.startsWith(turnPrefix),
