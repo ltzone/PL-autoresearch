@@ -1,12 +1,755 @@
-import React from 'react'
-export default function Board({ b, close }) {
+import React, { useEffect, useState, useRef } from 'react'
+import {
+  Layers,
+  BookOpen,
+  Inbox,
+  Grid3X3,
+  GitBranch,
+  Lightbulb,
+  LayoutDashboard,
+  CircleDashed,
+  CircleCheck,
+  Clock,
+  Search,
+  RefreshCw,
+  ChevronRight,
+  ArrowRight,
+  LogOut,
+  Menu,
+  X,
+  PanelRight,
+  Play,
+  Archive,
+  Send,
+} from 'lucide-react'
+import {
+  enqueue,
+  decide,
+  latest,
+  reviewed,
+  exploration,
+  log,
+  active,
+} from '../shared/workspace.mjs'
+import './board.css'
+
+const pages = {
+  Overview: LayoutDashboard,
+  Inbox,
+  Tasks: CircleDashed,
+  Matrix: Grid3X3,
+  Ideas: Lightbulb,
+  Literature: BookOpen,
+  Lineage: GitBranch,
+}
+const options = ['All', 'Tier-S', 'Tier-A', 'Tier-B']
+const matches = (item, q) =>
+  !q || JSON.stringify(item).toLowerCase().includes(q.trim().toLowerCase())
+const short = (id) => id.slice(0, 10)
+const date = (x) =>
+  x
+    ? new Date(x).toLocaleString(undefined, {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      })
+    : '—'
+const Tag = ({ value }) => <span className={'tag ' + value}>{value}</span>
+const Block = ({ title, children }) =>
+  children ? (
+    <section className="block">
+      <h3>{title}</h3>
+      {children}
+    </section>
+  ) : null
+function Tree({ b, select, query }) {
+  const [drafts, setDrafts] = useState(true)
+  const parents = new Map()
+  for (const e of b.lineage)
+    if (
+      e.relation === 'primary' &&
+      (drafts || e.status === 'confirmed') &&
+      (!parents.has(e.paper_id) || e.status === 'confirmed')
+    )
+      parents.set(e.paper_id, e)
+  const seen = new Set(),
+    rows = []
+  const add = (p, depth = 0) => {
+    if (seen.has(p.id)) return
+    seen.add(p.id)
+    const edge = parents.get(p.id)
+    if (matches(p, query))
+      rows.push(
+        <button
+          key={p.id}
+          className="line"
+          style={{ paddingLeft: 14 + (query ? 0 : Math.min(6, depth) * 19) }}
+          onClick={() => select(p)}
+        >
+          {depth ? <GitBranch /> : <BookOpen />}
+          <small>{p.year}</small>
+          <span>{p.title}</span>
+          {edge && <Tag value={edge.status} />}
+        </button>,
+      )
+    b.papers
+      .filter((c) => parents.get(c.id)?.parent_paper_id === p.id)
+      .forEach((c) => add(c, depth + 1))
+  }
+  b.papers.filter((p) => !parents.has(p.id)).forEach((p) => add(p))
+  b.papers.forEach((p) => add(p))
   return (
-    <main>
-      <h1>{b.landscape.name}</h1>
-      <p>
-        {b.ideas.length} ideas · {b.papers.length} papers
-      </p>
-      <button onClick={close}>Disconnect</button>
-    </main>
+    <>
+      <div className="toolbar">
+        <label>
+          <input
+            type="checkbox"
+            checked={drafts}
+            onChange={(e) => setDrafts(e.target.checked)}
+          />{' '}
+          Include proposed links
+        </label>
+        <small>Open a paper for evidence and related work</small>
+      </div>
+      {rows.length ? rows : <Empty />}
+    </>
+  )
+}
+function Empty({ children }) {
+  return (
+    <div className="empty">{children || 'No matches. Try another search.'}</div>
+  )
+}
+
+export default function Board({ b, initial, client, repo, close }) {
+  const [snapshot, setSnapshot] = useState(initial),
+    [page, setPage] = useState('Overview'),
+    [menu, setMenu] = useState(false)
+  const [focus, setFocus] = useState(null),
+    [query, setQuery] = useState(''),
+    [tier, setTier] = useState('All'),
+    [matrixIndex, setMatrixIndex] = useState(0)
+  const [error, setError] = useState(''),
+    [busy, setBusy] = useState(false),
+    [synced, setSynced] = useState(Date.now())
+  const lock = useRef(false),
+    search = useRef()
+  const a = snapshot.value,
+    matrix = b.matrices[matrixIndex]
+  const tasks = a.tasks.slice().reverse(),
+    running = tasks.filter((t) => active(t)),
+    done = tasks.filter((t) => t.status === 'completed')
+  const inbox = tasks.filter(
+    (t) =>
+      t.status === 'waiting' ||
+      (t.status === 'completed' && !reviewed(a, t)) ||
+      ['failed', 'interrupted'].includes(t.status),
+  )
+  const parked =
+    focus?.type === 'task' ? a.tasks.find((t) => t.id === focus.data.id) : null
+  const selected = parked || focus?.data
+  const choose = (type, data, m = matrix) => {
+    setFocus({ type, data, m })
+    setError('')
+  }
+  const show = (p, q = '') => {
+    setPage(p)
+    setMenu(false)
+    setQuery(q)
+    setTier('All')
+    setFocus(null)
+    setError('')
+    document.querySelector('.desk')?.scrollTo(0, 0)
+  }
+  async function sync(change, message, after) {
+    if (lock.current || !client) return
+    lock.current = true
+    setBusy(true)
+    try {
+      const next = change
+        ? await client.write(snapshot, change, message)
+        : await client.activity()
+      setSnapshot(next)
+      setSynced(Date.now())
+      setError('')
+      after?.(next.value)
+    } catch (e) {
+      setError(e.message)
+    } finally {
+      lock.current = false
+      setBusy(false)
+    }
+  }
+  useEffect(() => {
+    const key = (e) => {
+      if (e.key === 'Escape') {
+        setFocus(null)
+        setMenu(false)
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+        e.preventDefault()
+        setFocus(null)
+        setMenu(false)
+        search.current?.focus()
+      }
+    }
+    const timer = setInterval(() => {
+      if (!document.hidden) sync()
+    }, 20000)
+    window.addEventListener('keydown', key)
+    return () => {
+      clearInterval(timer)
+      window.removeEventListener('keydown', key)
+    }
+  }, [client])
+  const ideaFor = (t) =>
+    b.ideas.find((i) => i.id === exploration(a, t)?.idea_id)
+  const papers = (ids) => b.papers.filter((p) => ids.includes(p.id))
+  const ideasAt = (m, c) =>
+    b.ideas.filter((i) =>
+      i.placements.some((p) => p.matrix_id === m.id && p.cell_id === c.id),
+    )
+  const cellLabel = (m, c) =>
+    m.rows.find((r) => r.id === c.row_id)?.label +
+    ' × ' +
+    m.columns.find((x) => x.id === c.column_id)?.label
+  function ideaRow(i) {
+    return (
+      <button key={i.id} className="line" onClick={() => choose('idea', i)}>
+        <Lightbulb />
+        <small>{i.id}</small>
+        <span>{i.title}</span>
+        {i.priority && <Tag value={i.priority} />}
+        <ChevronRight />
+      </button>
+    )
+  }
+  function paperRow(p) {
+    return (
+      <button key={p.id} className="line" onClick={() => choose('paper', p)}>
+        <BookOpen />
+        <small>{p.year}</small>
+        <span>{p.title}</span>
+        <ChevronRight />
+      </button>
+    )
+  }
+  function taskRow(t) {
+    return (
+      <button key={t.id} className="line" onClick={() => choose('task', t)}>
+        {t.status === 'completed' ? <CircleCheck /> : <Clock />}
+        <span>
+          {ideaFor(t)?.title || exploration(a, t)?.question || t.instruction}
+        </span>
+        <small>
+          {date(latest(a, t)?.ended_at || latest(a, t)?.started_at)}
+        </small>
+        <Tag value={t.status} />
+      </button>
+    )
+  }
+  function section(title, view, items, render, empty) {
+    return (
+      <section className="strip">
+        <button className="heading" onClick={() => show(view)}>
+          {title}
+          <small>{items.length}</small>
+          <ArrowRight />
+        </button>
+        {items.length ? items.slice(0, 5).map(render) : <Empty>{empty}</Empty>}
+      </section>
+    )
+  }
+  function list(items, render) {
+    return items.length ? items.map(render) : <Empty />
+  }
+  const nav = (p, n) => {
+    const Icon = pages[p]
+    return (
+      <button
+        key={p}
+        className={page === p ? 'on' : ''}
+        onClick={() => show(p)}
+      >
+        <Icon />
+        {p}
+        <small>{n}</small>
+      </button>
+    )
+  }
+  const cellLink = (m, c) => (
+    <button
+      key={m.id + '/' + c.id}
+      className="link"
+      onClick={() => choose('cell', c, m)}
+    >
+      <Grid3X3 />
+      {cellLabel(m, c)}
+    </button>
+  )
+  function detail(x) {
+    if (focus.type === 'cell') {
+      const m = focus.m
+      return (
+        <>
+          <h2>{cellLabel(m, x)}</h2>
+          <p>{x.summary}</p>
+          <Block title="Known obstacles">
+            {x.obstacles?.map((o) => (
+              <p key={o}>{o}</p>
+            ))}
+          </Block>
+          <Block title="Research ideas">{list(ideasAt(m, x), ideaRow)}</Block>
+          <Block title="Literature">
+            {x.paper_ids.length
+              ? papers(x.paper_ids).map(paperRow)
+              : 'No indexed paper in this cell. Novelty remains open.'}
+          </Block>
+        </>
+      )
+    }
+    if (focus.type === 'paper') {
+      const edges = b.lineage.filter((e) =>
+        [e.paper_id, e.parent_paper_id].includes(x.id),
+      )
+      return (
+        <>
+          <h2>{x.title}</h2>
+          <p>{x.authors?.join(', ')}</p>
+          <small>{x.citation}</small>
+          {/^https?:\/\//.test(x.url) && (
+            <p>
+              <a href={x.url} target="_blank" rel="noreferrer">
+                Open publication ↗
+              </a>
+            </p>
+          )}
+          <Block title="Key mechanisms">{x.summary}</Block>
+          <Block title="Matrix positions">
+            {b.matrices.flatMap((m) =>
+              m.cells
+                .filter((c) => c.paper_ids.includes(x.id))
+                .map((c) => cellLink(m, c)),
+            )}
+          </Block>
+          <Block title="Literature links">
+            {edges.map((e) => (
+              <div className="edge" key={e.id}>
+                <Tag value={e.status} />{' '}
+                {e.relation === 'related'
+                  ? 'Related'
+                  : e.paper_id === x.id
+                    ? 'Builds on'
+                    : 'Follow-up'}
+                {paperRow(
+                  papers([
+                    e.paper_id === x.id ? e.parent_paper_id : e.paper_id,
+                  ])[0],
+                )}
+                <p>{e.evidence}</p>
+              </div>
+            ))}
+          </Block>
+          <Block title="Anchored ideas">
+            {b.ideas.filter((i) => i.paper_ids.includes(x.id)).map(ideaRow)}
+          </Block>
+        </>
+      )
+    }
+    if (focus.type === 'idea') {
+      const related = tasks.filter((t) => ideaFor(t)?.id === x.id)
+      return (
+        <>
+          <h2>{x.title}</h2>
+          <p>{x.question}</p>
+          {related.map(taskRow)}
+          {client && !related.some(active) && (
+            <form
+              className="action"
+              onSubmit={(e) => {
+                e.preventDefault()
+                const text = new FormData(e.target).get('note')
+                let id
+                sync(
+                  (v) => {
+                    id = enqueue(v, b, x.id, text).id
+                  },
+                  'Queue E1 · ' + x.id,
+                  (v) =>
+                    choose(
+                      'task',
+                      v.tasks.find((t) => t.id === id),
+                    ),
+                )
+              }}
+            >
+              <textarea
+                name="note"
+                maxLength="3000"
+                placeholder="Optional guidance for the runner"
+              />
+              <button disabled={busy} className="primary">
+                <Play />
+                Queue E1 exploration
+              </button>
+            </form>
+          )}
+          <Block title="Matrix positions">
+            {x.placements.map((p) => {
+              const m = b.matrices.find((m) => m.id === p.matrix_id)
+              return (
+                <div key={m.id + p.cell_id}>
+                  {cellLink(
+                    m,
+                    m.cells.find((c) => c.id === p.cell_id),
+                  )}
+                  <Tag value={p.status} />
+                </div>
+              )
+            })}
+          </Block>
+          <Block title="Motivating example">{x.example}</Block>
+          <Block title="Core tension">{x.tension}</Block>
+          <Block title="First test">{x.litmus_test}</Block>
+          <Block title="Anchor papers">
+            {papers(x.paper_ids).map(paperRow)}
+          </Block>
+        </>
+      )
+    }
+    const exp = exploration(a, x)
+    const act = (name, text) =>
+      sync((v) => decide(v, x.id, name, text), name + ' · ' + short(x.id))
+    return (
+      <>
+        <h2>{ideaFor(x)?.title || exp?.question}</h2>
+        <p>
+          <Tag value={x.status} /> {exp?.stage} · {exp?.outcome}
+        </p>
+        <p>{x.instruction}</p>
+        {client && (
+          <div className="action">
+            {x.status === 'queued' && (
+              <button disabled={busy} onClick={() => act('cancel')}>
+                Cancel queued task
+              </button>
+            )}
+            {['failed', 'interrupted', 'cancelled'].includes(x.status) && (
+              <button disabled={busy} onClick={() => act('retry')}>
+                Retry
+              </button>
+            )}
+            {x.status === 'completed' && !reviewed(a, x) && (
+              <button disabled={busy} onClick={() => act('archive')}>
+                <Archive />
+                Archive in Inbox
+              </button>
+            )}
+            {x.status === 'waiting' && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  act('guide', new FormData(e.target).get('note'))
+                }}
+              >
+                <textarea
+                  required
+                  name="note"
+                  maxLength="3000"
+                  placeholder="Your guidance"
+                />
+                <button disabled={busy} className="primary">
+                  <Send />
+                  Reply and resume
+                </button>
+              </form>
+            )}
+          </div>
+        )}
+        <Block title="Research log">
+          {log(a, x).map((e) => (
+            <div className="edge" key={e.id}>
+              <small>
+                {date(e.at)} · {e.kind}
+              </small>
+              <p>{e.text}</p>
+              {a.interventions
+                .filter((i) => i.checkpoint_id === e.id)
+                .map((i) => (
+                  <p key={i.id}>Guidance · {i.text}</p>
+                ))}
+            </div>
+          ))}
+        </Block>
+      </>
+    )
+  }
+  function content() {
+    if (page === 'Overview' && query)
+      return (
+        <>
+          {section(
+            'Matching ideas',
+            'Ideas',
+            b.ideas.filter((i) => matches(i, query)),
+            ideaRow,
+          )}
+          {section(
+            'Matching papers',
+            'Literature',
+            b.papers.filter((p) => matches(p, query)),
+            paperRow,
+          )}
+        </>
+      )
+    if (page === 'Overview')
+      return (
+        <>
+          <div className="metrics">
+            {[
+              ['Tasks', running.length, 'In progress'],
+              ['Inbox', inbox.length, 'Needs review'],
+              ['Ideas', b.ideas.length, 'Research ideas'],
+              ['Literature', b.papers.length, 'Papers'],
+            ].map(([p, n, l]) => (
+              <button key={p} onClick={() => show(p)}>
+                <strong>{n}</strong>
+                {l}
+              </button>
+            ))}
+          </div>
+          {section(
+            'Needs attention',
+            'Inbox',
+            inbox,
+            taskRow,
+            'All caught up.',
+          )}
+          {section(
+            'In progress',
+            'Tasks',
+            running,
+            taskRow,
+            'No tasks in flight. Open an idea to queue an exploration.',
+          )}
+          {section(
+            'Recently completed',
+            'Tasks',
+            done,
+            taskRow,
+            'Completed explorations will appear here.',
+          )}
+          {section(
+            'Priority ideas',
+            'Ideas',
+            b.ideas.filter((i) => i.priority === 'Tier-S' || !i.priority),
+            ideaRow,
+          )}
+        </>
+      )
+    if (page === 'Lineage')
+      return <Tree b={b} query={query} select={(p) => choose('paper', p)} />
+    if (page === 'Literature')
+      return list(
+        b.papers.filter((p) => matches(p, query)),
+        paperRow,
+      )
+    if (page === 'Ideas')
+      return (
+        <>
+          <div className="toolbar">
+            {options.map((t) => (
+              <button
+                key={t}
+                className={t === tier ? 'on' : ''}
+                onClick={() => setTier(t)}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+          {list(
+            b.ideas.filter(
+              (i) =>
+                matches(i, query) && (tier === 'All' || i.priority === tier),
+            ),
+            ideaRow,
+          )}
+        </>
+      )
+    if (page === 'Matrix')
+      return !matrix ? (
+        <Empty>No matrix yet.</Empty>
+      ) : (
+        <>
+          <div className="toolbar">
+            <select
+              value={matrixIndex}
+              onChange={(e) => setMatrixIndex(+e.target.value)}
+            >
+              {b.matrices.map((m, i) => (
+                <option key={m.id} value={i}>
+                  {m.name}
+                </option>
+              ))}
+            </select>
+            <small>Indexed papers · Ideas · Active tasks</small>
+          </div>
+          <div className="grid">
+            <table>
+              <thead>
+                <tr>
+                  <th>Research map</th>
+                  {matrix.columns.map((c) => (
+                    <th key={c.id}>{c.label}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {matrix.rows.map((r) => (
+                  <tr key={r.id}>
+                    <th>{r.label}</th>
+                    {matrix.columns.map((col) => {
+                      const cell = matrix.cells.find(
+                        (c) => c.column_id === col.id && c.row_id === r.id,
+                      )
+                      if (!cell) return <td key={col.id}>—</td>
+                      const ideas = ideasAt(matrix, cell),
+                        n = running.filter((t) =>
+                          ideas.includes(ideaFor(t)),
+                        ).length
+                      return (
+                        <td key={col.id}>
+                          <button
+                            title={cellLabel(matrix, cell)}
+                            className={cell.paper_ids.length ? 'covered' : ''}
+                            onClick={() => choose('cell', cell)}
+                          >
+                            <strong>{cell.paper_ids.length}</strong>
+                            <span>{ideas.length}</span>
+                            {n > 0 && <b>{n}</b>}
+                          </button>
+                        </td>
+                      )
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <small>
+            Empty cells indicate gaps in this collection. Open any cell to
+            inspect its evidence.
+          </small>
+        </>
+      )
+    return list(
+      (page === 'Inbox' ? inbox : tasks).filter((t) =>
+        matches([t, ideaFor(t)], query),
+      ),
+      taskRow,
+    )
+  }
+  return (
+    <div className="shell">
+      {menu && (
+        <button
+          className="shade"
+          aria-label="Close menu"
+          onClick={() => setMenu(false)}
+        />
+      )}
+      <nav className={menu ? 'visible' : ''}>
+        <div className="logo">
+          <Layers />
+          Forma <span>Landscape</span>
+        </div>
+        {nav('Overview')}
+        {nav('Inbox', inbox.length)}
+        {nav('Tasks', tasks.length)}
+        <h4>Research</h4>
+        {nav('Matrix', b.matrices.length)}
+        {nav('Ideas', b.ideas.length)}
+        {nav('Literature', b.papers.length)}
+        {nav('Lineage')}
+        <footer>
+          <small>{repo}</small>
+          <button onClick={close}>
+            <LogOut />
+            {client ? 'Disconnect' : 'Exit example'}
+          </button>
+        </footer>
+      </nav>
+      <div className="workspace">
+        <header>
+          <button
+            className="burger"
+            onClick={() => setMenu(true)}
+            aria-label="Menu"
+          >
+            <Menu />
+          </button>
+          <b>{b.landscape.name}</b>
+          <ChevronRight />
+          {page}
+          <div className="spacer" />
+          {client ? (
+            <button
+              title="Refresh tasks"
+              disabled={busy}
+              onClick={() => sync()}
+            >
+              <RefreshCw />
+              <small>
+                {busy ? 'Syncing' : new Date(synced).toLocaleTimeString()}
+              </small>
+            </button>
+          ) : (
+            <Tag value="Example" />
+          )}
+        </header>
+        <div className="desk">
+          <div className="title">
+            <h1>{page}</h1>
+            {page !== 'Matrix' && (
+              <label className="search">
+                <Search />
+                <input
+                  ref={search}
+                  placeholder="Search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+                <small>⌘K</small>
+              </label>
+            )}
+          </div>
+          {error && !focus && <div role="alert">{error}</div>}
+          {content()}
+        </div>
+      </div>
+      {focus && (
+        <>
+          <button
+            className="shade"
+            aria-label="Dismiss"
+            onClick={() => setFocus(null)}
+          />
+          <aside className="detail" key={focus.type + selected.id}>
+            <header>
+              <PanelRight />
+              {focus.type} · {short(selected.id)}
+              <div className="spacer" />
+              <button aria-label="Close" onClick={() => setFocus(null)}>
+                <X />
+              </button>
+            </header>
+            <article>
+              {error && <div role="alert">{error}</div>}
+              {detail(selected)}
+            </article>
+          </aside>
+        </>
+      )}
+    </div>
   )
 }
