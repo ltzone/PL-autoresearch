@@ -7,6 +7,7 @@ A public monorepo for human–AI collaboration and autonomous programming langua
 | Module | What lives here | Entry point |
 |---|---|---|
 | [Protocol](protocol/README.md) | Versioned research exchange schemas, synthetic example, offline validator | `npm --prefix protocol ci && npm --prefix protocol run validate` |
+| [Landscape](forma/landscape/README.md) | GitHub-backed research map, queue and [local T3 runner](forma/runner/README.md) | [Open Landscape](https://forma-landscape-829644256951.asia-east2.run.app/) |
 | [Forma](forma/README.md) | Studio, API, Codex agent, Lean worker and release tooling | `cd forma/studio && npm ci && npm run dev` |
 | [Autoresearch](autoresearch/README.md) | Research stages, workflow boundaries and local utilities | [Exploration template](explorations/_template/) |
 | [Benchmark](benchmark/README.md) | Local review dashboard, replay collection and tests | `node benchmark/dashboard/server.mjs` |
@@ -17,7 +18,7 @@ Use Node 22.20 or later. Run commands from the repository root unless a guide sa
 
 Publish the protocols, reusable workflows, tools and reviewed examples here. Keep individual researchers' libraries, private ideas, identities, transcripts, proofs and raw review data in their own storage outside this public checkout. Use synthetic fixtures for tests. Check permission and review contents before publishing any derivative.
 
-The existing DIT pilot still uses `literature/`, `explorations/`, `research/`, `seeds/` and `skills/`. Their existing formats and audit trails stay in place during P0–P1. Review pending data files separately from code changes. Ignored directories are only a safeguard against accidental staging. They cannot protect tracked files. Studio builds and protocol tests do not require the pilot data.
+The existing DIT pilot still uses `literature/`, `explorations/`, `research/`, `seeds/` and `skills/`. The public literature baselines live in [templates](templates/literature/). Populated pilot files remain local. Landscape uses a private GitHub snapshot. Review pending data files separately from code changes. Ignored directories are only a safeguard against accidental staging. They cannot protect tracked files. Studio builds and protocol tests do not require the pilot data.
 
 ## Local checks
 
@@ -25,6 +26,9 @@ The existing DIT pilot still uses `literature/`, `explorations/`, `research/`, `
 npm --prefix protocol ci
 npm --prefix protocol test
 npm --prefix protocol run validate
+node --test forma/shared/*.test.mjs forma/runner/*.test.mjs
+npm --prefix forma/landscape ci
+npm --prefix forma/landscape run build
 npm --prefix forma/studio ci
 npm --prefix forma/studio test
 npm --prefix forma/studio run build

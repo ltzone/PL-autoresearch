@@ -1,7 +1,11 @@
 import { spawn } from 'node:child_process'
 export function command(bin, args, stdin, cwd) {
   return new Promise((resolve, reject) => {
-    const child = spawn(bin, args, { cwd, stdio: ['pipe', 'pipe', 'pipe'] })
+    const child = spawn(bin, args, {
+      cwd,
+      timeout: 45000,
+      stdio: ['pipe', 'pipe', 'pipe'],
+    })
     let output = ''
     child.stdout.setEncoding('utf8').on('data', (data) => (output += data))
     child.stderr.resume()

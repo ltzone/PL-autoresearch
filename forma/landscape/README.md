@@ -7,3 +7,9 @@ The pilot connects directly from the browser to api.github.com. Select your own 
 Each landscapes/<id> directory has a protocol v1 bundle.json with the catalog and a separate activity.json initialized by emptyActivity() from ../shared/workspace.mjs. The activity arrays override the corresponding empty snapshot arrays. Read and update the small activity file with a GitHub blob SHA. On conflict refresh before repeating the edit. Keep both files below the GitHub Contents inline response limit of 1 MiB. Preserve large artifacts separately.
 
 Deploy from this directory with `./deploy.sh PROJECT_ID` after installing dependencies and authenticating gcloud. Only built assets, the static server and its Dockerfile are staged. This is a separate Cloud Run service from Studio.
+
+## Pilot
+
+[Open Landscape](https://forma-landscape-829644256951.asia-east2.run.app/). Use the synthetic example for a read-only tour. In a real workspace go to Ideas, select a question and choose Queue E1 exploration. A configured [runner](../runner/README.md) picks up the request automatically. Follow Tasks and Inbox. Activity refreshes every 20 seconds while the tab is visible. Reconnect for catalog changes.
+
+Run `CHROME_BIN=/path/to/chrome node check.mjs http://127.0.0.1:4173` against the production preview for mock GitHub browser checks. The optional second argument is a path to a v1 catalog. Keep private test files outside this package.

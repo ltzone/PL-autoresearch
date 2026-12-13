@@ -14,14 +14,17 @@ Forma, the research workflows and evaluation tools share this public repository.
 - [x] Remove implicit corpus packaging. Default to no papers and allow an explicit, separately reviewed release corpus.
 - [x] Exercise Studio, release staging, benchmark and protocol checks without live cloud writes.
 
-## P2 · Private DIT workspace (proposed)
+## P2 · GitHub-first private pilot
 
-Decide which files belong in private Git, private object storage or the public project. Inventory tracked changes and untracked assets separately. Preserve the full paper index, source text, matrix, idea bank, screening history and previous corrections. Keep reusable audit utilities public with synthetic test cases. Maintain the existing audit logs and frozen skills.
+- [x] P2.1 Preserve source texts, paper catalog, matrix, curated ideas, screening history and checksums in a private repository. Keep empty baselines under [templates](templates/literature/).
+- [x] P2.2 Import the DIT catalog reproducibly. Preserve source IDs, check memberships and record evidence separately for proposed and confirmed links.
+- [x] P2.3 Add an owner-only GitHub Contents adapter, versioned activity and optimistic updates. Keep the catalog independent of task writes.
 
-Build a read-only importer first. Preserve IDs, map matrix coordinates to stable cells and distinguish literature coverage from research outcomes. Compare counts, links and file digests with the original. Confirm repeated imports yield the same result before any cutover. Keep originals until the owner reviews the migration.
+## P3 · Landscape and execution
 
-## P3 · Landscape and local execution (proposed)
+- [x] P3.1 Host the static [Landscape](forma/landscape/README.md) client independently on Google Cloud Run. Connect to private repositories directly from the browser.
+- [x] P3.2 Browse ideas, papers, lineage and matrix cells. Queue manual E1 screening requests, inspect recent activity and review results in Inbox.
+- [x] P3.3 Connect a [Mac T3 runner](forma/runner/README.md) and verify one isolated synthetic round trip. Exercise interruption, retry, duplicate claims and expert guidance with offline tests.
+- [ ] P3.4 Select the first real E1 batch with an explicit budget. Evaluate report quality and produce complete, versioned exploration artifacts.
 
-Start with one private DIT workspace. Read its v1 snapshot in Landscape. Select an idea, queue an E1 task, claim it on the Mac mini, record progress and return a result for review. Exercise interruption, retry, human guidance and duplicate delivery. Verify that another account cannot access the workspace or claim its tasks.
-
-Add editable matrices, literature lineage, survey workflows and external collectors incrementally. Only explicitly authorized records can enter evaluation. Live runner integration, new hosting and old data migration are separate deliverables.
+Later work includes editable matrices and survey workflows, multi-user registration, external collectors and consent-based benchmark export. The existing Studio cloud pilot retains its separate data model.
