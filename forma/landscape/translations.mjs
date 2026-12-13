@@ -1,4 +1,6 @@
 const zh = {
+  'Switch to light mode': '切换到浅色模式',
+  'Switch to dark mode': '切换到深色模式',
   'Display settings': '显示设置',
   'Open your workspace': '打开工作区',
   'Your research lives in a private GitHub repository. This browser connects directly to GitHub.':

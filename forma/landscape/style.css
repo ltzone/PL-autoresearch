@@ -1,16 +1,57 @@
 * {
   box-sizing: border-box;
 }
+:root {
+  color-scheme: light;
+  --surface: #fff;
+  --raised: #f7f7fa;
+  --hover: #eeeef3;
+  --ink: #202128;
+  --secondary: #484956;
+  --muted: #686a78;
+  --accent: #584bcb;
+  --primary: #584bcb;
+  --active: #eae9f8;
+  --active-ink: #493cb1;
+  --line: #e8e8ed;
+  --border: #dcdce5;
+  --danger-bg: #ffecec;
+  --danger: #a23732;
+  --warning-bg: #fff2d9;
+  --warning: #865816;
+  --success-bg: #e1f5ee;
+  --success: #226b56;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --surface: #141518;
+  --raised: #1c1d22;
+  --hover: #272930;
+  --ink: #edeef2;
+  --secondary: #c5c7d1;
+  --muted: #a1a4b2;
+  --accent: #b3a8ff;
+  --primary: #695ad6;
+  --active: #302c4a;
+  --active-ink: #c2baff;
+  --line: #2c2e36;
+  --border: #41434f;
+  --danger-bg: #422529;
+  --danger: #ffadaa;
+  --warning-bg: #3b3021;
+  --warning: #f5c580;
+  --success-bg: #19362f;
+  --success: #89dcc2;
+}
 body {
   margin: 0;
   font:
     14px/1.5 'Inter Variable',
     system-ui,
     sans-serif;
-  color: #202128;
-  --accent: #584bcb;
-  --line: #e8e8ed;
-  --muted: #717380;
+  color: var(--ink);
+  background: var(--surface);
+  accent-color: var(--accent);
   -webkit-font-smoothing: antialiased;
 }
 button,
@@ -37,27 +78,27 @@ button {
   text-align: left;
 }
 button:hover {
-  background: #eeeef3;
+  background: var(--hover);
 }
 button:disabled {
   cursor: default;
   opacity: 0.5;
 }
 button.primary {
-  background: var(--accent);
+  background: var(--primary);
   color: white;
   font-weight: 550;
   box-shadow: 0 1px 3px #0c0b3625;
 }
 button.primary:hover {
-  background: #483bb1;
+  filter: brightness(1.1);
 }
 input,
 textarea,
 select {
-  border: 1px solid #dddde3;
+  border: 1px solid var(--border);
   border-radius: 7px;
-  background: white;
+  background: var(--surface);
   padding: 8px 10px;
   min-width: 0;
 }
@@ -87,8 +128,8 @@ small,
   color: var(--muted);
 }
 [role='alert'] {
-  background: #fff3f0;
-  color: #9a3627;
+  background: var(--danger-bg);
+  color: var(--danger);
   padding: 10px;
   border-radius: 6px;
   overflow-wrap: anywhere;
@@ -215,4 +256,20 @@ small,
   .landing form {
     margin-top: 64px;
   }
+}
+
+:root[data-theme='dark'] .art {
+  background: linear-gradient(145deg, #191920, #282442);
+}
+:root[data-theme='dark'] .art div {
+  color: #c2baff;
+}
+:root[data-theme='dark'] .art svg {
+  filter: brightness(1.3);
+}
+:root[data-theme='dark'] .art circle {
+  fill: var(--active);
+}
+.preferences button:hover {
+  color: var(--ink);
 }

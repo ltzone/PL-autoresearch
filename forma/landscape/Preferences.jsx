@@ -4,7 +4,7 @@ import React, {
   useLayoutEffect,
   useState,
 } from 'react'
-import { Languages } from 'lucide-react'
+import { Languages, Moon, Sun } from 'lucide-react'
 import { translate } from './translations.mjs'
 
 const PreferencesContext = createContext(null)
@@ -36,19 +36,31 @@ export function PreferencesProvider({ children }) {
     ['zh-CN', 'en'],
     navigator.language.startsWith('zh') ? 'zh-CN' : 'en',
   )
+  const [theme, setTheme] = usePreference(
+    'theme',
+    ['light', 'dark'],
+    window.matchMedia('(prefers-color-scheme: dark)').matches
+      ? 'dark'
+      : 'light',
+  )
   const tr = (key) => translate(locale, key)
   useLayoutEffect(() => {
     document.documentElement.lang = locale
-  }, [locale])
+    document.documentElement.dataset.theme = theme
+  }, [locale, theme])
   return (
-    <PreferencesContext.Provider value={{ locale, setLocale, tr }}>
+    <PreferencesContext.Provider
+      value={{ locale, setLocale, tr, theme, setTheme }}
+    >
       {children}
     </PreferencesContext.Provider>
   )
 }
 
 export default function Preferences() {
-  const { locale, setLocale, tr } = useUI()
+  const { locale, setLocale, tr, theme, setTheme } = useUI()
+  const dark = theme === 'dark'
+  const colorLabel = tr(dark ? 'Switch to light mode' : 'Switch to dark mode')
   const chinese = locale === 'zh-CN'
   return (
     <div
@@ -64,6 +76,14 @@ export default function Preferences() {
       >
         <Languages size={16} />
         {chinese ? 'EN' : '中文'}
+      </button>
+      <button
+        type="button"
+        aria-label={colorLabel}
+        title={colorLabel}
+        onClick={() => setTheme(dark ? 'light' : 'dark')}
+      >
+        {dark ? <Sun size={16} /> : <Moon size={16} />}
       </button>
     </div>
   )

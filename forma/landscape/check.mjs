@@ -14,7 +14,7 @@ const browser = await chromium.launch({
 })
 const errors = []
 try {
-  const p = await browser.newPage({ locale: 'en-US' })
+  const p = await browser.newPage({ locale: 'en-US', colorScheme: 'light' })
   p.setDefaultTimeout(6000)
   p.on('pageerror', (e) => errors.push(e.message))
   let a = emptyActivity(),
@@ -52,7 +52,9 @@ try {
   await p.goto(base)
   await click('切换到中文')
   await p.getByRole('heading', { name: '打开工作区' }).waitFor()
+  await click('切换到深色模式')
   await p.reload()
+  assert.equal(await p.locator('html').getAttribute('data-theme'), 'dark')
   await click('浏览模拟示例')
   await nav('收件箱')
   await p.locator('.line').first().click()
@@ -62,6 +64,17 @@ try {
     .getByRole('button', { name: 'Switch to English' })
     .click()
   await p.getByText('Research log').waitFor()
+  assert.equal(
+    await p
+      .locator('.detail')
+      .evaluate((el) => getComputedStyle(el).colorScheme),
+    'dark',
+  )
+  await p
+    .locator('.detail')
+    .getByRole('button', { name: 'Switch to light mode' })
+    .click()
+  assert.equal(await p.locator('html').getAttribute('data-theme'), 'light')
   await p.keyboard.press('Escape')
   await click('Exit example')
   await click('Explore a synthetic')
