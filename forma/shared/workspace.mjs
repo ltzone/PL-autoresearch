@@ -15,6 +15,28 @@ export const uid = (prefix) => prefix + '-' + crypto.randomUUID()
 export const active = (task) =>
   ['queued', 'running', 'waiting'].includes(task.status)
 export const latest = (a, t) => a.runs.findLast((r) => r.task_id === t.id)
+export const maxMinutes = 240
+export const maxRounds = 24
+export const timed = (t) => t.budget_minutes !== undefined
+export function deadline(a, t) {
+  if (!timed(t)) return Infinity
+  check(
+    Number.isInteger(t.budget_minutes) &&
+      t.budget_minutes >= 1 &&
+      t.budget_minutes <= maxMinutes,
+    'Choose a whole number of minutes from 1 to ' + maxMinutes + '.',
+  )
+  const first = a.runs.find((r) => r.task_id === t.id)
+  return first
+    ? Date.parse(first.started_at) + t.budget_minutes * 60000
+    : Infinity
+}
+const stopMessage = 'Stop requested by researcher.'
+export const stopping = (a, t) =>
+  timed(t) &&
+  log(a, t).some((e) => e.kind === 'progress' && e.text === stopMessage)
+export const lastReport = (a, t) =>
+  log(a, t).findLast((e) => e.kind === (timed(t) ? 'finding' : 'result'))?.text
 export const exploration = (a, t) =>
   a.explorations.find((e) => e.id === t.exploration_id)
 export const log = (a, t) =>
@@ -35,7 +57,14 @@ export function event(a, run, kind, text) {
   a.events.push(e)
   return e
 }
-export function enqueue(a, b, ideaId, instruction, taskId = uid('task')) {
+export function enqueue(
+  a,
+  b,
+  ideaId,
+  instruction,
+  taskId = uid('task'),
+  { minutes, parent } = {},
+) {
   const existing = a.tasks.find((t) => t.id === taskId)
   if (existing) return existing
   const idea = b.ideas.find((i) => i.id === ideaId)
@@ -44,12 +73,23 @@ export function enqueue(a, b, ideaId, instruction, taskId = uid('task')) {
     !a.tasks.some((t) => active(t) && exploration(a, t)?.idea_id === idea.id),
     'This idea is already queued.',
   )
+  if (parent) {
+    const source = a.tasks.find((t) => t.exploration_id === parent)
+    check(
+      minutes !== undefined &&
+        source &&
+        !active(source) &&
+        exploration(a, source)?.idea_id === ideaId &&
+        lastReport(a, source),
+      'Choose a prior report for this idea.',
+    )
+  }
   const exp = {
     id: uid('R'),
     idea_id: idea.id,
     question: idea.question,
     stage: 'E1',
-    parent_ids: [],
+    parent_ids: parent ? [parent] : [],
     outcome: 'undetermined',
   }
   const task = {
@@ -61,6 +101,11 @@ export function enqueue(a, b, ideaId, instruction, taskId = uid('task')) {
     instruction:
       instruction.trim() || 'Investigate the example and test the core claim.',
   }
+  if (minutes !== undefined) {
+    check(b.landscape.id !== 'smoke', 'Smoke tests are single runs only.')
+    task.budget_minutes = minutes
+    deadline(a, task)
+  }
   a.explorations.push(exp)
   a.tasks.push(task)
   return task
@@ -68,10 +113,18 @@ export function enqueue(a, b, ideaId, instruction, taskId = uid('task')) {
 export function decide(a, id, action, text = '') {
   const t = a.tasks.find((t) => t.id === id)
   check(t, 'Unknown task')
-  if (action === 'cancel') {
+  if (action === 'stop') {
+    check(
+      timed(t) && ['running', 'waiting'].includes(t.status) && !stopping(a, t),
+      'Cannot stop this task.',
+    )
+    event(a, latest(a, t), 'progress', stopMessage)
+    if (t.status === 'waiting') t.status = 'cancelled'
+  } else if (action === 'cancel') {
     check(t.status === 'queued', 'Only queued tasks can be cancelled.')
     t.status = 'cancelled'
   } else if (action === 'retry') {
+    check(!timed(t), 'Start a new timed task with an explicit budget.')
     check(
       ['failed', 'interrupted', 'cancelled'].includes(t.status),
       'Cannot retry this task.',
@@ -85,6 +138,7 @@ export function decide(a, id, action, text = '') {
     )
     t.status = 'queued'
   } else if (action === 'guide') {
+    check(Date.now() < deadline(a, t), 'Time budget reached.')
     check(
       t.status === 'waiting' && text.trim(),
       'A waiting task and guidance are required.',

@@ -4,6 +4,7 @@ import { isDeepStrictEqual } from 'node:util'
 import { workspace, check } from '../shared/workspace.mjs'
 import { ghRequest, command } from './github.mjs'
 import { tick } from './core.mjs'
+import { codexRound, model } from './codex.mjs'
 const [repo, folder, landscape = 'dit', runner = 'mac-mini'] =
   process.argv.slice(2)
 if (!repo || !folder)
@@ -15,7 +16,9 @@ const t3 = (args, input) =>
   command('t3', ['thread', ...args, '--json'], input, root)
 const list = () => t3(['list', '--project', root])
 const adapter = {
-  async ready(b) {
+  model,
+  round: (input, options) => codexRound(root, input, options),
+  async ready(b, timed = false) {
     const local = JSON.parse(
       readFileSync(join(root, 'landscapes', landscape, 'bundle.json'), 'utf8'),
     )
@@ -23,7 +26,7 @@ const adapter = {
       isDeepStrictEqual(b, local),
       'Local catalog does not match the queued revision. Sync the trusted project first.',
     )
-    await list()
+    if (!timed) await list()
   },
   start: (title, prompt) =>
     t3(
@@ -32,7 +35,7 @@ const adapter = {
         '--provider',
         process.env.FORMA_PROVIDER || 'codex',
         '--model',
-        process.env.FORMA_MODEL || 'gpt-6.3-astra',
+        model,
         '--title',
         title,
         root,

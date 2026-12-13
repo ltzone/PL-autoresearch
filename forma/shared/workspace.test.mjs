@@ -55,3 +55,16 @@ test('duplicate requests and duplicate active attempts do not create more work',
   assert.equal(a.tasks.length, 1)
   assert.equal(t.status, 'queued')
 })
+test('only explicitly bounded minutes and same-idea reports are accepted', () => {
+  const a = emptyActivity()
+  for (const minutes of [0, -1, null, 1.5, NaN, Infinity, 241, '30']) {
+    assert.throws(() => enqueue(a, b, 'i1', '', 'test', { minutes }), /minutes/)
+  }
+  assert.throws(
+    () => enqueue(a, b, 'i1', '', 'test', { minutes: 1, parent: 'missing' }),
+    /prior report/,
+  )
+  assert.equal(a.tasks.length, 0)
+  const t = enqueue(a, b, 'i1', '', 'test', { minutes: 240 })
+  assert.equal(t.budget_minutes, 240)
+})

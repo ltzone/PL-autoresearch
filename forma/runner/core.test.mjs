@@ -124,3 +124,129 @@ test('offline T3 leaves the job queued and does not spend a run', async () => {
   assert.equal(f.data().runs.length, 0)
   assert.equal(f.data().tasks[0].status, 'queued')
 })
+
+function timedFixture(round) {
+  const f = fixture()
+  f.data().tasks[0].budget_minutes = 10
+  f.adapter.model = 'stub'
+  f.adapter.round = round
+  return f
+}
+const answer = (decision, report = 'A counterexample', next = 'Check B') => ({
+  answer: { decision, report, next },
+})
+
+test('timed E1 continues one idea and freezes each result under a single deadline', async () => {
+  const calls = []
+  const f = timedFixture(async (input, { deadline }) => {
+    calls.push({ input, deadline })
+    if (calls.length === 1) return answer('continue')
+    assert.match(input, /A counterexample/)
+    assert.match(input, /Check B/)
+    return answer('done', 'Revised rule', '')
+  })
+  assert.equal(await f.step(), 'completed')
+  assert.equal(calls.length, 2)
+  assert.equal(calls[0].deadline, calls[1].deadline)
+  assert.equal(
+    calls[0].deadline,
+    Date.parse(f.data().runs[0].started_at) + 600000,
+  )
+  assert.equal(f.data().explorations[0].finding, 'Revised rule')
+  assert.equal(f.data().events.filter((e) => e.kind === 'finding').length, 2)
+  assert.equal(f.adapter.starts.length, 0)
+  assert.equal(await f.step(), 'idle')
+  enqueue(f.data(), f.b, 'i1', '', 'next', {
+    minutes: 3,
+    parent: f.data().explorations[0].id,
+  })
+  f.adapter.round = async (input) => {
+    assert.match(input, /Revised rule/)
+    return answer('stalled')
+  }
+  assert.equal(await f.step(), 'completed')
+  assert.equal(f.data().runs.length, 3)
+})
+test('guidance continues with the original deadline and checkpoint', async () => {
+  let end
+  const f = timedFixture(async (input, { deadline }) => {
+    end = deadline
+    return answer('question', 'Incomplete', 'Which branch?')
+  })
+  assert.equal(await f.step(), 'waiting')
+  await f.act('guide')
+  f.adapter.round = async (input, { deadline }) => {
+    assert.equal(deadline, end)
+    assert.match(input, /Try another case/)
+    assert.match(input, /Which branch/)
+    return answer('done')
+  }
+  assert.equal(await f.step(), 'completed')
+  assert.equal(f.data().runs.length, 2)
+})
+test('expiry during a question or after a claim cannot restart the budget', async () => {
+  for (const stage of ['waiting', 'running', 'queued']) {
+    const f = timedFixture(async () => answer('question'))
+    assert.equal(await f.step(), 'waiting')
+    f.data().tasks[0].status = stage
+    const r = f.data().runs[0]
+    r.started_at = new Date(Date.now() - 610000).toISOString()
+    if (stage === 'running') {
+      r.status = 'running'
+      delete r.ended_at
+    }
+    if (stage === 'waiting') await assert.rejects(f.act('guide'), /Time budget/)
+    assert.equal(await f.step(), 'expired')
+    assert.equal(f.data().runs.length, 1)
+    assert.match(f.data().events.at(-1).text, /Time budget/)
+    assert.equal(await f.step(), 'idle')
+  }
+})
+test('a cutoff preserves the last complete report', async () => {
+  let calls = 0
+  const f = timedFixture(async () =>
+    ++calls === 1 ? answer('continue') : { reason: 'timeout' },
+  )
+  assert.equal(await f.step(), 'completed')
+  assert.equal(f.data().runs.at(-1).status, 'interrupted')
+  assert.match(f.data().explorations[0].finding, /counterexample/)
+  assert.match(f.data().events.at(-1).text, /Time budget/)
+})
+test('stop wins concurrent writes, no duplicate dispatch or restart', async () => {
+  let calls = 0
+  const f = timedFixture(async (_, options) => {
+    calls++
+    assert.equal(await f.step(), 'running')
+    await f.act('stop')
+    assert.ok(await options.shouldStop())
+    return answer('continue')
+  })
+  assert.equal(await f.step(), 'cancelled')
+  assert.equal(calls, 1)
+  await assert.rejects(f.act('retry'), /explicit budget/)
+  assert.equal(await f.step(), 'idle')
+})
+test('invalid output, repetition and excessive rounds all terminate', async () => {
+  for (const [round, status, total] of [
+    [async () => ({ answer: { decision: 'continue' } }), 'failed', 1],
+    [async () => answer('continue'), 'completed', 2],
+    [
+      async (_, options) => answer('continue', crypto.randomUUID()),
+      'completed',
+      24,
+    ],
+  ]) {
+    const f = timedFixture(round)
+    assert.equal(await f.step(), status)
+    assert.equal(f.data().runs.length, total)
+  }
+})
+test('no over-budget or smoke dispatch', async () => {
+  const f = timedFixture(async () => answer('done'))
+  f.data().tasks[0].budget_minutes = 241
+  await assert.rejects(f.step(), /minutes/)
+  f.data().tasks[0].budget_minutes = 1
+  f.b.landscape.id = 'smoke'
+  await assert.rejects(f.step(), /Only catalog/)
+  assert.equal(f.data().runs.length, 0)
+})

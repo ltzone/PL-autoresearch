@@ -6,7 +6,10 @@ import {
   exploration,
   latest,
   log,
+  timed,
+  deadline,
 } from '../shared/workspace.mjs'
+import { continuous } from './continuous.mjs'
 import { validate } from '../../protocol/validation/validate.mjs'
 
 export const titleFor = (r) => 'Forma · ' + r.id
@@ -41,16 +44,20 @@ function prompt(b, a, t) {
   ].join('\n')
 }
 
-// One tick can claim one job or reconcile one active run. A failed CAS never starts T3.
+// One tick can claim one job or reconcile one active run.
 export async function tick(store, adapter, runnerId) {
   const current = await store.activity()
   const a = current.value
   const t =
+    a.tasks.find(
+      (x) => x.status === 'waiting' && Date.now() >= deadline(a, x),
+    ) ||
     a.tasks.find((x) => x.status === 'running') ||
     a.tasks.find((x) => x.status === 'queued')
   if (!t) return 'idle'
   const b = await store.catalog()
   validate({ ...b, ...a })
+  if (timed(t)) return continuous(store, adapter, runnerId, b, current, t)
   const run = latest(a, t)
   const save = (message, mutate) =>
     store.write(

@@ -26,7 +26,9 @@ if agent.exists():
 bins = [shutil.which(cmd) for cmd in ("node", "gh", "t3")]
 if not all(bins):
     parser.error("Install node, gh and t3 first.")
-path = ":".join(str(Path(cmd).parent) for cmd in bins) + ":/usr/bin:/bin"
+if codex := shutil.which("codex"):
+    bins.append(codex)
+path = ":".join(dict.fromkeys(str(Path(cmd).parent) for cmd in bins)) + ":/usr/bin:/bin"
 script = Path(__file__).resolve().with_name("runner.mjs")
 log = str(Path.home() / "Library" / "Logs" / (name + ".log"))
 settings = dict(Label=name, RunAtLoad=True, StartInterval=60, ProcessType="Background",

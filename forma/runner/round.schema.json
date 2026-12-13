@@ -1,0 +1,10 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["decision", "report", "next"],
+  "properties": {
+    "decision": { "enum": ["continue", "done", "question", "stalled"], "type": "string" },
+    "report": { "type": "string" },
+    "next": { "type": "string" }
+  }
+}
