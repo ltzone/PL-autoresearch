@@ -4,7 +4,7 @@
   font-size: 13px;
   overflow: hidden;
 }
-.shell svg {
+.shell svg:not(:where(.katex svg)) {
   width: 16px;
   height: 16px;
   stroke-width: 1.8;

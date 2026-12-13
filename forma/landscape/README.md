@@ -17,3 +17,9 @@ Deploy from this directory with `./deploy.sh PROJECT_ID` after installing depend
 - Follow **Tasks** for the countdown, saved findings and **Stop exploration**. Check **Inbox** for questions and results. To continue after expiry, start a new timed task. Use **Open in T3** to see the live thread. An interrupt remains pending until confirmed by T3. If T3 is unavailable, the turn can exceed its time budget. Activity refreshes every 20 seconds while the tab is visible. Reconnect for catalog changes.
 
 Run `CHROME_BIN=/path/to/chrome node check.mjs http://127.0.0.1:4173` against the production preview for mock GitHub browser checks. The optional second argument is a path to a v1 catalog. Keep private test files outside this package.
+
+## Reading reports
+
+The display controls are available before sign-in, in the workspace header and inside the detail panel. Choose English or Simplified Chinese, light or dark mode, and Inter, system, serif or mono. Preferences stay in local browser storage. Research content stays in its original language.
+
+Task findings, checkpoints and results support GitHub-flavored Markdown. Use `$…$` or `\(…\)` for inline math and `$$…$$` or `\[…\]` for display math. KaTeX and its fonts load from the same origin. Code spans and ordinary fenced code blocks preserve literal formulas. External images render as alt text. HTML remains inert. Rendering affects only the display.

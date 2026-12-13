@@ -114,3 +114,23 @@
 .budget .message {
   margin: 0;
 }
+.message .katex-display {
+  margin: 1em 0;
+  padding: 0.3em 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.message .katex-display > .katex {
+  min-width: max-content;
+}
+.message .katex {
+  font-size: 1.12em;
+}
+.message-source,
+.message .katex-error {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.message {
+  overflow-x: auto;
+}

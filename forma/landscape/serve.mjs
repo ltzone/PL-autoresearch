@@ -5,6 +5,7 @@ const types = {
   html: 'text/html; charset=utf-8',
   js: 'text/javascript; charset=utf-8',
   css: 'text/css; charset=utf-8',
+  ttf: 'font/ttf',
   woff: 'font/woff',
   woff2: 'font/woff2',
 }
@@ -21,7 +22,7 @@ const server = createServer((req, res) => {
   const path = name === '/' ? '/index.html' : name
   if (
     ['HEAD', 'GET'].includes(req.method) &&
-    (path === '/index.html' || /^\/assets\/[\w-]+\.(js|css|woff2?)$/.test(path))
+    (path === '/index.html' || /^\/assets\/[\w-]+\.(js|css|woff2?|ttf)$/.test(path))
   ) {
     try {
       const file = readFileSync(new URL('./dist' + path, import.meta.url))

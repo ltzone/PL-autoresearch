@@ -159,6 +159,21 @@ try {
     text: [
       '## Saved example',
       '',
+      'Given $x : A$ and \\(y : B\\), check the pair.',
+      '',
+      '$$A \\cap B$$',
+      '',
+      '\\[',
+      '\\frac{\\Gamma \\vdash x:A}{\\Gamma \\vdash x:A \\land A}',
+      '\\]',
+      '',
+      '$$',
+      '\\sqrt{a^2 + b^2}',
+      '$$',
+      '',
+      'Literal \x60\\(x\\)\x60 and broken $\\frac{$.',
+
+      '',
       '**Finding** with `x : A`.',
       '',
       '- First case',
@@ -172,6 +187,7 @@ try {
       '',
       '```lean',
       'def exampleName := "**literal**"',
+      '-- $x$ and \\[foo\\]',
       '```',
       '',
       '[Source](https://example.org/paper)',
@@ -192,6 +208,18 @@ try {
   )
   const message = p.locator('.edge .message').first()
   await message.getByRole('heading', { name: 'Saved example' }).waitFor()
+  await message.locator('.katex-display').first().waitFor()
+  assert.equal(await message.locator('.katex-display').count(), 3)
+  assert.equal(await message.locator('.katex').count(), 5)
+  assert.equal(await message.locator('.katex-error').count(), 1)
+  assert.equal(await message.locator('math mfrac').count(), 1)
+  assert.equal(await message.locator('math msqrt').count(), 1)
+  assert.equal(await message.locator('p code').first().textContent(), '\\(x\\)')
+  assert.ok(
+    (await message.locator('pre code').textContent()).includes(
+      '$x$ and \\[foo\\]',
+    ),
+  )
   assert.equal(await message.locator('strong').innerText(), 'Finding')
   assert.equal(await message.locator('li').count(), 2)
   assert.equal(await message.locator('table td').count(), 2)
@@ -208,6 +236,21 @@ try {
     'noopener noreferrer',
   )
   assert.equal(await message.locator('img,b').count(), 0)
+  await p.evaluate(() => document.fonts.ready)
+  assert.ok(
+    await p.evaluate(() =>
+      Array.from(document.fonts).some(
+        (f) => f.family.includes('KaTeX_Main') && f.status === 'loaded',
+      ),
+    ),
+  )
+  await p.setViewportSize({ width: 390, height: 810 })
+  assert.ok(
+    await p
+      .locator('.detail')
+      .evaluate((el) => el.scrollWidth <= el.clientWidth),
+  )
+  await p.setViewportSize({ width: 1280, height: 720 })
   await click('Stop exploration')
   await p.getByText('Stop requested. Waiting for runner.').waitFor()
   assert.equal(a.events.at(-1).text, 'Stop requested by researcher.')

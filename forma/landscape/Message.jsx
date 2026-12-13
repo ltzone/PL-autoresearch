@@ -1,4 +1,4 @@
-import React, { memo } from 'react'
+import React, { lazy, memo, Suspense } from 'react'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import './message.css'
@@ -22,14 +22,42 @@ const components = {
 }
 
 const plugins = [remarkGfm]
+const MathMarkdown = lazy(() => import('./MathMarkdown.jsx'))
+
+// A malformed response or a missing math chunk must not close the workspace.
+class MessageBoundary extends React.Component {
+  state = { failed: false }
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+  render() {
+    return this.state.failed ? (
+      <div className="message-source">{this.props.text}</div>
+    ) : (
+      this.props.children
+    )
+  }
+}
 
 export default memo(function Message({ text }) {
   if (!text) return null
+  const hasMath = /\$|\\[([]|(?:\x60{3,}|~{3,})\s*math\b/.test(text)
+  const plain = (
+    <Markdown remarkPlugins={plugins} components={components}>
+      {text}
+    </Markdown>
+  )
   return (
     <div className="message">
-      <Markdown remarkPlugins={plugins} components={components}>
-        {text}
-      </Markdown>
+      <MessageBoundary text={text}>
+        {hasMath ? (
+          <Suspense fallback={plain}>
+            <MathMarkdown components={components}>{text}</MathMarkdown>
+          </Suspense>
+        ) : (
+          plain
+        )}
+      </MessageBoundary>
     </div>
   )
 })
