@@ -4,9 +4,10 @@ import React, {
   useLayoutEffect,
   useState,
 } from 'react'
-import { Languages, Moon, Sun } from 'lucide-react'
+import { Languages, Moon, Sun, Type, ChevronDown } from 'lucide-react'
 import { translate } from './translations.mjs'
 
+const fonts = { inter: 'Inter', system: 'System', serif: 'Serif', mono: 'Mono' }
 const PreferencesContext = createContext(null)
 export const useUI = () => useContext(PreferencesContext)
 
@@ -43,14 +44,16 @@ export function PreferencesProvider({ children }) {
       ? 'dark'
       : 'light',
   )
+  const [font, setFont] = usePreference('font', Object.keys(fonts), 'inter')
   const tr = (key) => translate(locale, key)
   useLayoutEffect(() => {
     document.documentElement.lang = locale
     document.documentElement.dataset.theme = theme
-  }, [locale, theme])
+    document.documentElement.dataset.font = font
+  }, [locale, theme, font])
   return (
     <PreferencesContext.Provider
-      value={{ locale, setLocale, tr, theme, setTheme }}
+      value={{ locale, setLocale, tr, theme, setTheme, font, setFont }}
     >
       {children}
     </PreferencesContext.Provider>
@@ -58,7 +61,7 @@ export function PreferencesProvider({ children }) {
 }
 
 export default function Preferences() {
-  const { locale, setLocale, tr, theme, setTheme } = useUI()
+  const { locale, setLocale, tr, theme, setTheme, font, setFont } = useUI()
   const dark = theme === 'dark'
   const colorLabel = tr(dark ? 'Switch to light mode' : 'Switch to dark mode')
   const chinese = locale === 'zh-CN'
@@ -85,6 +88,22 @@ export default function Preferences() {
       >
         {dark ? <Sun size={16} /> : <Moon size={16} />}
       </button>
+      <span className="font-control" title={tr('Font')}>
+        <Type size={16} aria-hidden="true" />
+        <span aria-hidden="true">{tr(fonts[font])}</span>
+        <ChevronDown size={12} aria-hidden="true" />
+        <select
+          aria-label={tr('Font')}
+          value={font}
+          onChange={(e) => setFont(e.target.value)}
+        >
+          {Object.entries(fonts).map(([id, name]) => (
+            <option key={id} value={id}>
+              {tr(name)}
+            </option>
+          ))}
+        </select>
+      </span>
     </div>
   )
 }

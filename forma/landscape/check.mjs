@@ -53,7 +53,9 @@ try {
   await click('切换到中文')
   await p.getByRole('heading', { name: '打开工作区' }).waitFor()
   await click('切换到深色模式')
+  await p.getByRole('combobox', { name: '字体' }).selectOption('serif')
   await p.reload()
+  assert.equal(await p.locator('html').getAttribute('data-font'), 'serif')
   assert.equal(await p.locator('html').getAttribute('data-theme'), 'dark')
   await click('浏览模拟示例')
   await nav('收件箱')
@@ -64,6 +66,22 @@ try {
     .getByRole('button', { name: 'Switch to English' })
     .click()
   await p.getByText('Research log').waitFor()
+  const font = p.locator('.detail').getByRole('combobox', { name: 'Font' })
+  for (const [id, family] of [
+    ['mono', 'monospace'],
+    ['system', 'system-ui'],
+    ['serif', 'Georgia'],
+    ['inter', 'Inter Variable'],
+  ]) {
+    await font.selectOption(id)
+    assert.ok(
+      (
+        await p
+          .locator('.detail article')
+          .evaluate((el) => getComputedStyle(el).fontFamily)
+      ).includes(family),
+    )
+  }
   assert.equal(
     await p
       .locator('.detail')
@@ -182,6 +200,12 @@ try {
   assert.equal(
     await p.evaluate(() => document.documentElement.scrollWidth),
     390,
+  )
+  await p.locator('.detail select').selectOption('mono')
+  assert.ok(
+    await p
+      .locator('.detail header')
+      .evaluate((el) => el.scrollWidth <= el.clientWidth),
   )
   assert.deepEqual(errors, [])
   console.log(

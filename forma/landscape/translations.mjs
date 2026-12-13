@@ -1,4 +1,8 @@
 const zh = {
+  Font: '字体',
+  System: '系统字体',
+  Serif: '衬线体',
+  Mono: '等宽体',
   'Switch to light mode': '切换到浅色模式',
   'Switch to dark mode': '切换到深色模式',
   'Display settings': '显示设置',

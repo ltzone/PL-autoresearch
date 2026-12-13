@@ -273,3 +273,63 @@ small,
 .preferences button:hover {
   color: var(--ink);
 }
+:root[data-font='system'] body {
+  font-family: system-ui, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+:root[data-font='serif'] body {
+  font-family: Georgia, 'Songti SC', 'Noto Serif CJK SC', SimSun, serif;
+}
+:root[data-font='mono'] body {
+  font-family:
+    ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Sarasa Mono SC', monospace;
+}
+.font-control {
+  display: inline-flex;
+  position: relative;
+  align-items: center;
+  gap: 5px;
+  padding: 0 7px;
+  height: 32px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+.font-control:hover,
+.font-control:focus-within {
+  background: var(--hover);
+  color: var(--ink);
+}
+.font-control:focus-within {
+  outline: 2px solid var(--accent);
+}
+.font-control select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+.font-control svg:last-of-type {
+  width: 12px;
+  height: 12px;
+}
+@media (max-width: 650px) {
+  .shell .font-control > span,
+  .shell .font-control svg:last-of-type {
+    display: none;
+  }
+  .shell header .preferences {
+    gap: 0;
+  }
+}
+@media (max-width: 380px) {
+  .detail header > svg {
+    display: none;
+  }
+  .shell .detail header {
+    padding-inline: 8px;
+    gap: 3px;
+  }
+  .detail header button {
+    padding-inline: 4px;
+  }
+}
