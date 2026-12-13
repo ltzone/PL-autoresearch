@@ -1,7 +1,7 @@
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { emptyActivity } from '../shared/workspace.mjs'
+import { emptyActivity, turnPrefix } from '../shared/workspace.mjs'
 const base = process.argv[2] || 'http://127.0.0.1:4186'
 const b = JSON.parse(
   readFileSync(
@@ -84,6 +84,22 @@ try {
   const task = a.tasks[1]
   assert.equal(task.budget_minutes, 12)
   task.status = 'running'
+  const link = 'https://app.t3.codes/threads/example/test'
+  a.events.push({
+    id: 'link',
+    run_id: 'sample',
+    sequence: 1,
+    kind: 'progress',
+    text:
+      turnPrefix +
+      JSON.stringify({
+        id: 'sample',
+        threadId: 'test',
+        runId: 'round',
+        projectId: 'project',
+        link,
+      }),
+  })
   a.runs.push({
     id: 'sample',
     task_id: task.id,
@@ -104,6 +120,10 @@ try {
   await nav('Tasks')
   await p.locator('.desk .line').first().click()
   await p.getByRole('progressbar').waitFor()
+  assert.equal(
+    await p.getByRole('link', { name: 'Open in T3' }).getAttribute('href'),
+    link,
+  )
   await click('Stop exploration')
   await p.getByText('Stop requested. Waiting for runner.').waitFor()
   assert.equal(a.events.at(-1).text, 'Stop requested by researcher.')

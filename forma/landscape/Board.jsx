@@ -24,6 +24,7 @@ import {
 import {
   enqueue,
   lastReport,
+  turnPrefix,
   timed,
   deadline,
   decide,
@@ -480,7 +481,11 @@ export default function Board({ b, initial, client, repo, close }) {
               <small>
                 {date(e.at)} · {e.kind}
               </small>
-              <p>{e.text}</p>
+              <p>
+                {e.kind === 'progress' && e.text.startsWith(turnPrefix)
+                  ? 'Connected to T3'
+                  : e.text}
+              </p>
               {a.interventions
                 .filter((i) => i.checkpoint_id === e.id)
                 .map((i) => (

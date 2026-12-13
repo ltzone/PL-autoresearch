@@ -6,6 +6,8 @@ import {
   maxMinutes,
   maxRounds,
   stopping,
+  t3Turn,
+  latest,
 } from '../shared/workspace.mjs'
 import { Clock, Play } from 'lucide-react'
 
@@ -64,8 +66,9 @@ export function QueueForm({ busy, allowTimed, source, submit }) {
           </label>
           <small>
             1–{maxMinutes} minutes from first pickup, including time awaiting
-            guidance. Up to {maxRounds} rounds on this idea. Each round uses
-            local Codex and appears here and in private GitHub only.
+            guidance. Up to {maxRounds} rounds on this idea. Rounds share one T3
+            thread. The runner saves each finding to private GitHub and requests
+            a stop at the deadline.
           </small>
           {source && (
             <label>
@@ -110,6 +113,13 @@ export function TimedProgress({ a, task, busy, onStop }) {
   const seconds = Math.max(0, Math.ceil((end - time) / 1000))
   const round = a.runs.filter((r) => r.task_id === task.id).length
   const events = log(a, task)
+  const ref = t3Turn(a, task)
+  const link =
+    typeof ref?.link === 'string' &&
+    ref.link.startsWith('https://app.t3.codes/threads/')
+      ? ref.link
+      : null
+  const harness = latest(a, task)?.harness
   const stopRequested = stopping(a, task)
   const status = !running
     ? events.at(-1)?.text || 'Cancelled before pickup.'
@@ -118,7 +128,7 @@ export function TimedProgress({ a, task, busy, onStop }) {
       : !round
         ? 'Timer starts at first pickup.'
         : !seconds
-          ? 'Time is up. Waiting for runner sync.'
+          ? 'Budget reached. Waiting for stop confirmation.'
           : Math.floor(seconds / 60) +
             ':' +
             String(seconds % 60).padStart(2, '0') +
@@ -129,7 +139,17 @@ export function TimedProgress({ a, task, busy, onStop }) {
       <strong>
         Continuous · {task.budget_minutes} min · {round} / {maxRounds} rounds
       </strong>
+      {link ? (
+        <a href={link} target="_blank" rel="noopener noreferrer">
+          Open in T3 ↗
+        </a>
+      ) : (
+        harness && <small>{harness}</small>
+      )}
       <div>{status}</div>
+      {running && !round && (
+        <small>Requires a connected T3 runner on your Mac.</small>
+      )}
       {running && round > 0 && (
         <progress
           aria-label="Elapsed budget"
