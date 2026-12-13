@@ -10,9 +10,9 @@ Deploy from this directory with `./deploy.sh PROJECT_ID` after installing depend
 
 ## Pilot
 
-[Open Landscape](https://forma-landscape-829644256951.asia-east2.run.app/). Use the synthetic example for a read-only tour. In a real workspace go to Ideas and select a question. A configured [runner](../runner/README.md) picks up requests automatically. Update the runner before queueing timed tasks.
+[Open Landscape](https://forma-landscape-829644256951.asia-east2.run.app/). Use the synthetic example for a read-only tour. In a real workspace go to Ideas and select a question. A configured [runner](../runner/README.md) picks up requests automatically. Update the runner before using follow-ups or timed tasks.
 
-- **Single run** opens one T3 screening thread. Choose **Queue E1 exploration**.
+- **Single run** starts a fresh T3 thread with **Queue E1 exploration**. For a follow-up, open the existing task from **Tasks**, **Inbox** or its idea, choose **Continue conversation**, then **Send follow-up**. Each message queues one reply on the original thread. Earlier reports stay in the log. Replying to an archived task returns its next result to Inbox. The original thread must be available, with the same catalog revision and no other active task on the idea.
 - **Continuous** keeps working on this idea in one T3 thread. Authorize the [runner](../runner/README.md) on the Mac before first use. Choose a total budget of 1–240 whole minutes (default 30), optionally select **Continue from the latest report**, then choose **Queue timed E1**. Each round uses model quota. The first claim starts the clock. Waiting for feedback counts. The runner requests a stop at the deadline or finishes earlier if done, stalled or at 24 rounds. It never selects another idea.
 - Follow **Tasks** for the countdown, saved findings and **Stop exploration**. Check **Inbox** for questions and results. To continue after expiry, start a new timed task. Use **Open in T3** to see the live thread. An interrupt remains pending until confirmed by T3. If T3 is unavailable, the turn can exceed its time budget. Activity refreshes every 20 seconds while the tab is visible. Reconnect for catalog changes.
 

@@ -46,14 +46,19 @@ const adapter = {
       ],
       prompt,
     ),
+  send: (id, input) => t3(['send', id, '-'], input),
   async inspect(title, id) {
     const threads = await list()
     const record = threads.find((t) =>
       id ? t.threadId === id : t.title === title,
     )
     if (!record) return null
-    const state = await t3(['show', record.threadId, '--messages', '8'])
-    check(state.thread.projectId === record.projectId, 'Unexpected T3 project')
+    const state = await t3(['show', record.threadId, '--messages', '64'])
+    check(
+      state.thread.projectId === record.projectId &&
+        state.thread.threadId === record.threadId,
+      'Unexpected T3 project or thread',
+    )
     return state
   },
 }

@@ -82,6 +82,18 @@ const zh = {
   'Archive in Inbox': '在收件箱中归档',
   'Your guidance': '填写你的指导意见',
   'Reply and resume': '回复并继续',
+  'Continue conversation': '继续对话',
+  'Continue in this T3 thread': '在原 T3 线程中继续对话',
+  'Ask a follow-up': '输入追问或新的研究建议',
+  'Send follow-up': '发送追问',
+  'The agent replies once and waits for your next message.':
+    '每次发送，Agent 只回答一轮，然后等你继续。',
+  'Start a new T3 thread. You can send follow-ups from the task after each reply.':
+    '新建一条 T3 线程。每次收到回复后，都可以在任务中继续追问。',
+  'No completed T3 conversation.': '没有可继续的已完成 T3 对话。',
+  'Enter a follow-up of up to 3000 characters.':
+    '请输入追问，最多 3000 个字符。',
+  You: '你',
   'Research log': '研究日志',
   'Connected to T3': '已连接 T3',
   Guidance: '指导意见',

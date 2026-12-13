@@ -29,6 +29,9 @@ import {
   enqueue,
   lastReport,
   turnPrefix,
+  singleThread,
+  t3Turn,
+  t3WebLink,
   timed,
   deadline,
   decide,
@@ -73,6 +76,38 @@ function Block({ title, children }) {
       {children}
     </section>
   ) : null
+}
+function ReplyForm({ busy, followup, act, box }) {
+  const { tr } = useUI()
+  const [text, setText] = useState('')
+  const label = tr(followup ? 'Ask a follow-up' : 'Your guidance')
+  return (
+    <form
+      className="action queue"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (text.trim()) act(followup ? 'followup' : 'guide', text)
+      }}
+    >
+      <strong>{tr('Continue in this T3 thread')}</strong>
+      <textarea
+        ref={box}
+        name="note"
+        required
+        maxLength={3000}
+        aria-label={label}
+        placeholder={label}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+      />
+      <small>
+        {tr('The agent replies once and waits for your next message.')}
+      </small>
+      <button disabled={busy || !text.trim()} className="primary">
+        <Send /> {tr(followup ? 'Send follow-up' : 'Reply and resume')}
+      </button>
+    </form>
+  )
 }
 function Tree({ b, select, query }) {
   const { tr } = useUI()
@@ -160,6 +195,7 @@ export default function Board({ b, initial, client, repo, close }) {
   const [error, setError] = useState(''),
     [busy, setBusy] = useState(false),
     [synced, setSynced] = useState(Date.now())
+  const replyBox = useRef(null)
   const lock = useRef(false),
     search = useRef()
   const a = snapshot.value,
@@ -264,7 +300,15 @@ export default function Board({ b, initial, client, repo, close }) {
       </button>
     )
   }
-  function taskRow(t) {
+  const conversation = (t) =>
+    client &&
+    b.landscape.id !== 'smoke' &&
+    t.input_revision === b.landscape.revision &&
+    singleThread(a, t) &&
+    (t.status === 'waiting' ||
+      (t.status === 'completed' &&
+        !running.some((other) => ideaFor(other)?.id === ideaFor(t)?.id)))
+  function taskRow(t, inIdea) {
     return (
       <button key={t.id} className="line" onClick={() => choose('task', t)}>
         {t.status === 'completed' ? <CircleCheck /> : <Clock />}
@@ -276,7 +320,11 @@ export default function Board({ b, initial, client, repo, close }) {
             ? t.budget_minutes + ' ' + tr('min') + ' · ' + tr('Continuous')
             : date(latest(a, t)?.ended_at || latest(a, t)?.started_at, locale)}
         </small>
-        <Tag value={t.status} />
+        {inIdea === true && conversation(t) ? (
+          <span className="link">{tr('Continue conversation')} →</span>
+        ) : (
+          <Tag value={t.status} />
+        )}
       </button>
     )
   }
@@ -405,7 +453,7 @@ export default function Board({ b, initial, client, repo, close }) {
           <p>
             <Cited text={x.question} />
           </p>
-          {related.map(taskRow)}
+          {related.map((t) => taskRow(t, true))}
           {client && !related.some(active) && (
             <QueueForm
               busy={busy}
@@ -457,6 +505,21 @@ export default function Board({ b, initial, client, repo, close }) {
       )
     }
     const exp = exploration(a, x)
+    const single = !timed(x) && latest(a, x)?.harness === 'T3 CLI'
+    const canReply = conversation(x)
+    const threadLink = single && t3WebLink(t3Turn(a, x))
+    const events = log(a, x)
+    const history = single
+      ? events.filter((e) => e.kind !== 'progress')
+      : timed(x)
+        ? events.reverse()
+        : events
+    const speaker = (e) => {
+      if (single && e.kind === 'response') return tr('You')
+      if (single && ['checkpoint', 'result'].includes(e.kind))
+        return tr('Agent')
+      return tr(e.kind)
+    }
     const act = (name, text) =>
       sync((v) => decide(v, x.id, name, text), name + ' · ' + short(x.id))
     return (
@@ -464,6 +527,16 @@ export default function Board({ b, initial, client, repo, close }) {
         <h2>{ideaFor(x)?.title || exp?.question}</h2>
         <p>
           <Tag value={x.status} /> {exp?.stage} · {tr(exp?.outcome)}
+          {single && client && (
+            <button
+              title={tr('Refresh tasks')}
+              aria-label={tr('Refresh tasks')}
+              onClick={() => sync()}
+              disabled={busy}
+            >
+              <RefreshCw />
+            </button>
+          )}
         </p>
         {timed(x) && (
           <TimedProgress
@@ -476,6 +549,28 @@ export default function Board({ b, initial, client, repo, close }) {
         <p>
           <Cited text={x.instruction} />
         </p>
+        {canReply && (
+          <button
+            className="link"
+            onClick={() => {
+              const box = replyBox.current
+              box.focus({ preventScroll: true })
+              box.scrollIntoView({ block: 'center' })
+            }}
+          >
+            {tr('Continue conversation')} <Send />
+          </button>
+        )}
+        {threadLink && (
+          <a
+            className="link"
+            href={threadLink}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {tr('Open in T3 ↗')}
+          </a>
+        )}
         {client && !active(x) && ideaFor(x) && (
           <button className="link" onClick={() => choose('idea', ideaFor(x))}>
             {tr('Open idea to start another run')} <ArrowRight />
@@ -500,32 +595,39 @@ export default function Board({ b, initial, client, repo, close }) {
                 {tr('Archive in Inbox')}
               </button>
             )}
-            {x.status === 'waiting' && Date.now() < deadline(a, x) && (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  act('guide', new FormData(e.target).get('note'))
-                }}
-              >
-                <textarea
-                  required
-                  name="note"
-                  maxLength="3000"
-                  placeholder={tr('Your guidance')}
-                />
-                <button disabled={busy} className="primary">
-                  <Send />
-                  {tr('Reply and resume')}
-                </button>
-              </form>
-            )}
+            {!single &&
+              x.status === 'waiting' &&
+              Date.now() < deadline(a, x) && (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault()
+                    act('guide', new FormData(e.target).get('note'))
+                  }}
+                >
+                  <textarea
+                    required
+                    name="note"
+                    maxLength="3000"
+                    placeholder={tr('Your guidance')}
+                  />
+                  <button disabled={busy} className="primary">
+                    <Send />
+                    {tr('Reply and resume')}
+                  </button>
+                </form>
+              )}
           </div>
         )}
         <Block title="Research log">
-          {(timed(x) ? log(a, x).reverse() : log(a, x)).map((e) => (
-            <div className="edge" key={e.id}>
+          {history.map((e) => (
+            <div
+              className={
+                single && e.kind === 'response' ? 'edge researcher' : 'edge'
+              }
+              key={e.id}
+            >
               <small>
-                {date(e.at, locale)} · {tr(e.kind)}
+                {date(e.at, locale)} · {speaker(e)}
               </small>
               {e.kind === 'progress' ? (
                 <p>
@@ -539,13 +641,21 @@ export default function Board({ b, initial, client, repo, close }) {
               {a.interventions
                 .filter((i) => i.checkpoint_id === e.id)
                 .map((i) => (
-                  <p key={i.id}>
-                    {tr('Guidance')} · <Cited text={i.text} />
-                  </p>
+                  <div key={i.id} className={single ? 'researcher' : undefined}>
+                    {tr(single ? 'You' : 'Guidance')} · <Cited text={i.text} />
+                  </div>
                 ))}
             </div>
           ))}
         </Block>
+        {canReply && (
+          <ReplyForm
+            box={replyBox}
+            busy={busy}
+            followup={x.status === 'completed'}
+            act={act}
+          />
+        )}
       </>
     )
   }

@@ -394,6 +394,16 @@
   padding-block: 10px;
   border-top: 1px solid var(--line);
 }
+.researcher {
+  margin: 8px 0 8px 20px;
+  padding: 10px 14px;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.researcher small {
+  color: var(--accent);
+}
 .edge p {
   margin: 6px 0;
 }

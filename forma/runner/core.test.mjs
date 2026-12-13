@@ -1,7 +1,14 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { emptyActivity, enqueue, decide } from '../shared/workspace.mjs'
+import {
+  emptyActivity,
+  enqueue,
+  decide,
+  reviewed,
+  t3Turn,
+  singleThread,
+} from '../shared/workspace.mjs'
 import { tick } from './core.mjs'
 
 function fixture() {
@@ -30,18 +37,34 @@ function fixture() {
   }
   const adapter = {
     starts: [],
+    sends: [],
+    async send(threadId, input) {
+      this.sends.push({ threadId, input })
+    },
     ready: async () => {},
     async start(title, input) {
       this.starts.push({ title, input })
       return { threadId: 'demo' }
     },
     async inspect() {
+      const runId = 'turn-' + this.sends.length
       return {
-        thread: { latestRunId: 'r', status: 'completed', model: 'stub' },
+        thread: {
+          threadId: 'demo',
+          projectId: 'private',
+          latestRunId: runId,
+          status: 'completed',
+          model: 'stub',
+        },
         messages: [
           {
+            role: 'user',
+            runId,
+            text: this.sends.at(-1)?.input || 'Initial prompt',
+          },
+          {
             role: 'assistant',
-            runId: 'r',
+            runId,
             text: this.answer || 'Open question',
           },
         ],
@@ -72,7 +95,7 @@ test('two workers cannot launch the same task, even on simultaneous ticks', asyn
   await f.act('archive')
   assert.equal(f.data().reviews.length, 1)
 })
-test('model question freezes a checkpoint and guidance resumes as a fresh attempt', async () => {
+test('model question freezes a checkpoint and guidance resumes the same thread', async () => {
   const f = fixture()
   await f.step()
   f.adapter.answer = 'NEEDS_INPUT What should be tried?'
@@ -80,11 +103,121 @@ test('model question freezes a checkpoint and guidance resumes as a fresh attemp
   assert.equal(await f.step(), 'idle')
   await f.act('guide')
   await f.step()
-  assert.match(f.adapter.starts[1].input, /Try another case/)
+  assert.equal(f.adapter.starts.length, 1)
+  assert.equal(f.adapter.sends[0].threadId, 'demo')
+  assert.match(f.adapter.sends[0].input, /Try another case/)
   f.adapter.answer = 'Still open'
   assert.equal(await f.step(), 'completed')
   assert.equal(f.data().interventions.length, 1)
   assert.equal(f.data().runs.length, 2)
+})
+test('a legacy single can be reopened and followed up repeatedly, one turn per message', async () => {
+  const f = fixture()
+  await f.step()
+  await f.step()
+  const a = f.data()
+  a.events = a.events.filter((e) => !e.text.startsWith('T3 turn'))
+  await f.act('archive')
+  assert.ok(reviewed(f.data(), f.data().tasks[0]))
+  for (const question of ['Try λx.x', 'What about ambiguity?']) {
+    decide(f.data(), 'job', 'followup', question)
+    await assert.rejects(f.act('followup'), /No completed/)
+    assert.equal(await f.step(), 'started')
+    const { threadId, input } = f.adapter.sends.at(-1)
+    assert.equal(threadId, 'demo')
+    assert.ok(input.includes(question))
+    f.adapter.answer = 'Answer to ' + question
+    assert.equal(await f.step(), 'completed')
+    assert.equal(await f.step(), 'idle')
+    assert.equal(reviewed(f.data(), f.data().tasks[0]), false)
+  }
+  assert.equal(f.adapter.starts.length, 1)
+  assert.equal(f.adapter.sends.length, 2)
+  const { tasks, explorations, runs, events, reviews } = f.data()
+  assert.equal(tasks.length, 1)
+  assert.equal(explorations.length, 1)
+  assert.equal(runs.length, 3)
+  assert.deepEqual(
+    reviews.map((r) => r.decision),
+    ['archive', 'continue'],
+  )
+  assert.deepEqual(
+    events.filter((e) => e.kind !== 'progress').map((e) => e.text),
+    [
+      'Open question',
+      'Try λx.x',
+      'Answer to Try λx.x',
+      'What about ambiguity?',
+      'Answer to What about ambiguity?',
+    ],
+  )
+  assert.equal(t3Turn(f.data(), tasks[0]).runId, 'turn-2')
+})
+test('a lost send acknowledgment never replays a message or accepts a previous reply', async () => {
+  const f = fixture()
+  await f.step()
+  await f.step()
+  const previous = await f.adapter.inspect()
+  await f.act('followup')
+  const send = f.adapter.send.bind(f.adapter)
+  f.adapter.send = async (...args) => {
+    await send(...args)
+    throw Error('lost ack')
+  }
+  await assert.rejects(f.step(), /lost ack/)
+  const inspect = f.adapter.inspect.bind(f.adapter)
+  f.adapter.inspect = async () => previous
+  assert.equal(await f.step(), 'reconciling')
+  f.adapter.inspect = inspect
+  f.adapter.answer = 'Actual reply'
+  assert.equal(await f.step(), 'completed')
+  assert.equal(f.data().events.at(-1).text, 'Actual reply')
+  assert.equal(f.adapter.sends.length, 1)
+})
+test('manual takeover, missing and busy threads do not leak another reply or start fresh', async () => {
+  const f = fixture()
+  await f.step()
+  await f.step()
+  await f.act('followup')
+  const inspect = f.adapter.inspect.bind(f.adapter)
+  for (const state of [
+    null,
+    { thread: { threadId: 'demo', status: 'running' } },
+  ]) {
+    f.adapter.inspect = async () => state
+    assert.equal(await f.step(), 'failed')
+    assert.equal(f.adapter.sends.length, 0)
+    await f.act('retry')
+  }
+  f.adapter.inspect = inspect
+  await Promise.allSettled([f.step(), f.step()])
+  assert.equal(f.adapter.sends.length, 1)
+  const state = await inspect()
+  state.thread.latestRunId = 'manual'
+  state.messages.push({ role: 'assistant', runId: 'manual', text: 'Unrelated' })
+  f.adapter.inspect = async () => state
+  assert.equal(await f.step(), 'interrupted')
+  assert.equal(f.data().explorations[0].finding, 'Open question')
+  assert.equal(f.adapter.starts.length, 1)
+})
+test('follow-ups require an eligible thread, a message and an idle idea', async () => {
+  const f = fixture()
+  await f.step()
+  await f.step()
+  const a = f.data(),
+    task = a.tasks[0]
+  for (const text of ['  ', 'x'.repeat(3001)])
+    assert.throws(() => decide(a, 'job', 'followup', text), /3000/)
+  task.budget_minutes = 10
+  assert.throws(() => decide(a, 'job', 'followup', 'test'), /timed/)
+  delete task.budget_minutes
+  enqueue(a, f.b, 'i1', '', 'other')
+  await assert.rejects(f.act('followup'), /active/)
+  decide(a, 'other', 'cancel')
+  a.events = a.events.filter((e) => e.kind !== 'progress')
+  a.events.at(-1).text = 'T3 thread fake'
+  assert.equal(singleThread(a, task), null)
+  await assert.rejects(f.act('followup'), /No completed/)
 })
 test('interruption preserves evidence and requires explicit retry', async () => {
   const f = fixture()

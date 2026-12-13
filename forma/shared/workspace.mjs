@@ -44,9 +44,23 @@ export const log = (a, t) =>
     a.runs.some((r) => r.id === e.run_id && r.task_id === t.id),
   )
 export const reviewed = (a, t) =>
-  a.reviews.some(
-    (r) => r.exploration_id === t.exploration_id && r.decision === 'archive',
+  a.reviews.findLast(
+    (r) =>
+      r.exploration_id === t.exploration_id &&
+      (r.decision === 'archive' || r.decision === 'continue'),
+  )?.decision === 'archive'
+export const threadPrefix = 'T3 thread '
+export function singleThread(a, t) {
+  const run = latest(a, t)
+  if (timed(t) || run?.harness !== 'T3 CLI') return null
+  const record = a.events.findLast(
+    (e) =>
+      e.run_id === run.id &&
+      e.kind === 'progress' &&
+      e.text.startsWith(threadPrefix),
   )
+  return record?.text.slice(threadPrefix.length) || null
+}
 export function check(ok, message) {
   if (!ok) throw Error(message)
 }
@@ -123,12 +137,23 @@ export function decide(a, id, action, text = '') {
   } else if (action === 'cancel') {
     check(t.status === 'queued', 'Only queued tasks can be cancelled.')
     t.status = 'cancelled'
-  } else if (action === 'retry') {
+  } else if (action === 'retry' || action === 'followup') {
     check(!timed(t), 'Start a new timed task with an explicit budget.')
-    check(
-      ['failed', 'interrupted', 'cancelled'].includes(t.status),
-      'Cannot retry this task.',
-    )
+    if (action === 'retry') {
+      check(
+        ['failed', 'interrupted', 'cancelled'].includes(t.status),
+        'Cannot retry this task.',
+      )
+    } else {
+      check(
+        t.status === 'completed' && singleThread(a, t),
+        'No completed T3 conversation.',
+      )
+      check(
+        text.trim() && text.length <= 3000,
+        'Enter a follow-up of up to 3000 characters.',
+      )
+    }
     check(
       !a.tasks.some(
         (x) =>
@@ -136,6 +161,16 @@ export function decide(a, id, action, text = '') {
       ),
       'Another attempt is active.',
     )
+    if (action === 'followup') {
+      if (reviewed(a, t))
+        a.reviews.push({
+          id: uid('review'),
+          at: now(),
+          exploration_id: t.exploration_id,
+          decision: 'continue',
+        })
+      event(a, latest(a, t), 'response', text.trim())
+    }
     t.status = 'queued'
   } else if (action === 'guide') {
     check(Date.now() < deadline(a, t), 'Time budget reached.')

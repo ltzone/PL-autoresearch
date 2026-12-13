@@ -1,7 +1,7 @@
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { emptyActivity, turnPrefix } from '../shared/workspace.mjs'
+import { emptyActivity, turnPrefix, event } from '../shared/workspace.mjs'
 const base = process.argv[2] || 'http://127.0.0.1:4186'
 const b = JSON.parse(
   readFileSync(
@@ -263,7 +263,8 @@ try {
     ].join('\n'),
   })
   sha++
-  const refresh = () => p.locator('button[title="Refresh tasks"]').click()
+  const refresh = () =>
+    p.locator('button[title="Refresh tasks"]').last().click()
   await p.keyboard.press('Escape')
   await refresh()
   await nav('Tasks')
@@ -337,6 +338,95 @@ try {
   assert.equal(a.tasks.at(-1).budget_minutes, 30)
   await click('Cancel queued')
   assert.equal(await p.getByRole('button', { name: 'Retry' }).count(), 0)
+  await p.keyboard.press('Escape')
+  // Old CLI tasks have only the thread ID. Reopen one without creating another task.
+  const single = a.tasks[0]
+  single.status = 'completed'
+  const round = {
+    id: 'initial',
+    task_id: single.id,
+    status: 'completed',
+    harness: 'T3 CLI',
+  }
+  a.runs.push(round)
+  event(a, round, 'progress', 'T3 thread original')
+  event(a, round, 'result', '**Original report**')
+  sha++
+  await refresh()
+  await nav('Ideas')
+  await p.locator('.desk .line').first().click()
+  await click('Continue conversation')
+  await click('Continue conversation')
+  const box = p.getByRole('textbox', { name: 'Ask a follow-up' })
+  assert.ok(await box.evaluate((el) => el === document.activeElement))
+  const send = p.getByRole('button', { name: 'Send follow-up' })
+  await box.fill('  ')
+  assert.ok(await send.isDisabled())
+  await box.fill('Try a counterexample')
+  await refresh()
+  assert.equal(await box.inputValue(), 'Try a counterexample')
+  await send.click()
+  await p
+    .locator('.researcher')
+    .getByText('Try a counterexample', { exact: true })
+    .waitFor()
+  assert.equal(a.tasks.length, 3)
+  assert.equal(a.tasks[0].status, 'queued')
+  assert.equal(a.events.at(-1).kind, 'response')
+  assert.equal(a.events.at(-1).run_id, 'initial')
+  assert.equal(await box.count(), 0)
+  const next = { ...round, id: 'followup' }
+  a.runs.push(next)
+  event(a, next, 'progress', 'T3 thread original')
+  event(
+    a,
+    next,
+    'progress',
+    turnPrefix +
+      JSON.stringify({
+        id: next.id,
+        threadId: 'original',
+        projectId: 'private',
+        runId: 'second',
+        link: 'https://app.t3.codes/threads/demo/original',
+      }),
+  )
+  event(a, next, 'result', '**Second report**')
+  a.tasks[0].status = 'completed'
+  sha++
+  await refresh()
+  await box.waitFor()
+  assert.equal(await box.inputValue(), '')
+  assert.deepEqual(await p.locator('.edge strong').allTextContents(), [
+    'Original report',
+    'Second report',
+  ])
+  assert.equal(
+    await p.getByRole('link', { name: 'Open in T3' }).getAttribute('href'),
+    'https://app.t3.codes/threads/demo/original',
+  )
+  await p.setViewportSize({ width: 390, height: 810 })
+  await p.locator('.detail').getByRole('button', { name: '切换到中文' }).click()
+  await p.getByRole('button', { name: '继续对话' }).click()
+  await p
+    .getByRole('textbox', { name: '输入追问或新的研究建议' })
+    .fill('继续讨论')
+  assert.ok(
+    await p
+      .locator('.detail')
+      .evaluate((el) => el.scrollWidth <= el.clientWidth),
+  )
+  await click('发送追问')
+  await p
+    .locator('.researcher')
+    .getByText('继续讨论', { exact: true })
+    .waitFor()
+  assert.equal(a.events.at(-1).run_id, 'followup')
+  await p
+    .locator('.detail')
+    .getByRole('button', { name: 'Switch to English' })
+    .click()
+  await p.setViewportSize({ width: 1280, height: 720 })
   await p.keyboard.press('Escape')
   await nav('Matrix')
   await p.locator('td button').first().click()

@@ -92,7 +92,13 @@ export function QueueForm({ busy, allowTimed, source, submit }) {
           )}
         </>
       ) : (
-        <small>{tr('One E1 screening in a new T3 thread.')}</small>
+        <small>
+          {tr(
+            allowTimed
+              ? 'Start a new T3 thread. You can send follow-ups from the task after each reply.'
+              : 'One E1 screening in a new T3 thread.',
+          )}
+        </small>
       )}
       <textarea
         name="note"
