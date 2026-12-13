@@ -18,12 +18,14 @@ import {
   Menu,
   X,
   PanelRight,
-  Play,
   Archive,
   Send,
 } from 'lucide-react'
 import {
   enqueue,
+  lastReport,
+  timed,
+  deadline,
   decide,
   latest,
   reviewed,
@@ -31,6 +33,7 @@ import {
   log,
   active,
 } from '../shared/workspace.mjs'
+import { QueueForm, TimedProgress } from './Timed.jsx'
 import './board.css'
 
 const pages = {
@@ -241,7 +244,9 @@ export default function Board({ b, initial, client, repo, close }) {
           {ideaFor(t)?.title || exploration(a, t)?.question || t.instruction}
         </span>
         <small>
-          {date(latest(a, t)?.ended_at || latest(a, t)?.started_at)}
+          {timed(t)
+            ? t.budget_minutes + ' min · Continuous'
+            : date(latest(a, t)?.ended_at || latest(a, t)?.started_at)}
         </small>
         <Tag value={t.status} />
       </button>
@@ -363,15 +368,15 @@ export default function Board({ b, initial, client, repo, close }) {
           <p>{x.question}</p>
           {related.map(taskRow)}
           {client && !related.some(active) && (
-            <form
-              className="action"
-              onSubmit={(e) => {
-                e.preventDefault()
-                const text = new FormData(e.target).get('note')
+            <QueueForm
+              busy={busy}
+              allowTimed={b.landscape.id !== 'smoke'}
+              source={related.find((t) => lastReport(a, t))}
+              submit={(text, options) => {
                 let id
                 sync(
                   (v) => {
-                    id = enqueue(v, b, x.id, text).id
+                    id = enqueue(v, b, x.id, text, undefined, options).id
                   },
                   'Queue E1 · ' + x.id,
                   (v) =>
@@ -381,17 +386,7 @@ export default function Board({ b, initial, client, repo, close }) {
                     ),
                 )
               }}
-            >
-              <textarea
-                name="note"
-                maxLength="3000"
-                placeholder="Optional guidance for the runner"
-              />
-              <button disabled={busy} className="primary">
-                <Play />
-                Queue E1 exploration
-              </button>
-            </form>
+            />
           )}
           <Block title="Matrix positions">
             {x.placements.map((p) => {
@@ -425,7 +420,20 @@ export default function Board({ b, initial, client, repo, close }) {
         <p>
           <Tag value={x.status} /> {exp?.stage} · {exp?.outcome}
         </p>
+        {timed(x) && (
+          <TimedProgress
+            a={a}
+            task={x}
+            busy={busy}
+            onStop={client ? () => act('stop') : null}
+          />
+        )}
         <p>{x.instruction}</p>
+        {client && !active(x) && ideaFor(x) && (
+          <button className="link" onClick={() => choose('idea', ideaFor(x))}>
+            Open idea to start another run <ArrowRight />
+          </button>
+        )}
         {client && (
           <div className="action">
             {x.status === 'queued' && (
@@ -433,18 +441,19 @@ export default function Board({ b, initial, client, repo, close }) {
                 Cancel queued task
               </button>
             )}
-            {['failed', 'interrupted', 'cancelled'].includes(x.status) && (
-              <button disabled={busy} onClick={() => act('retry')}>
-                Retry
-              </button>
-            )}
+            {!timed(x) &&
+              ['failed', 'interrupted', 'cancelled'].includes(x.status) && (
+                <button disabled={busy} onClick={() => act('retry')}>
+                  Retry
+                </button>
+              )}
             {x.status === 'completed' && !reviewed(a, x) && (
               <button disabled={busy} onClick={() => act('archive')}>
                 <Archive />
                 Archive in Inbox
               </button>
             )}
-            {x.status === 'waiting' && (
+            {x.status === 'waiting' && Date.now() < deadline(a, x) && (
               <form
                 onSubmit={(e) => {
                   e.preventDefault()
@@ -466,7 +475,7 @@ export default function Board({ b, initial, client, repo, close }) {
           </div>
         )}
         <Block title="Research log">
-          {log(a, x).map((e) => (
+          {(timed(x) ? log(a, x).reverse() : log(a, x)).map((e) => (
             <div className="edge" key={e.id}>
               <small>
                 {date(e.at)} · {e.kind}

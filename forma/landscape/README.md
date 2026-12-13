@@ -10,6 +10,10 @@ Deploy from this directory with `./deploy.sh PROJECT_ID` after installing depend
 
 ## Pilot
 
-[Open Landscape](https://forma-landscape-829644256951.asia-east2.run.app/). Use the synthetic example for a read-only tour. In a real workspace go to Ideas, select a question and choose Queue E1 exploration. A configured [runner](../runner/README.md) picks up the request automatically. Follow Tasks and Inbox. Activity refreshes every 20 seconds while the tab is visible. Reconnect for catalog changes.
+[Open Landscape](https://forma-landscape-829644256951.asia-east2.run.app/). Use the synthetic example for a read-only tour. In a real workspace go to Ideas and select a question. A configured [runner](../runner/README.md) picks up requests automatically. Update the runner before queueing timed tasks.
+
+- **Single run** opens one T3 screening thread. Choose **Queue E1 exploration**.
+- **Continuous** keeps working on this idea using local Codex. Choose a total budget of 1–240 whole minutes (default 30), optionally select **Continue from the latest report**, then choose **Queue timed E1**. Each round uses model quota. The first claim starts the clock. Waiting for feedback counts. The runner stops at the deadline or earlier if done, stalled or at 24 rounds. It never selects another idea.
+- Follow **Tasks** for the countdown, saved findings and **Stop exploration**. Check **Inbox** for questions and results. To continue after expiry, start a new timed task. Timed runs appear in private GitHub and Landscape only. Activity refreshes every 20 seconds while the tab is visible. Reconnect for catalog changes.
 
 Run `CHROME_BIN=/path/to/chrome node check.mjs http://127.0.0.1:4173` against the production preview for mock GitHub browser checks. The optional second argument is a path to a v1 catalog. Keep private test files outside this package.

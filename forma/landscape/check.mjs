@@ -68,6 +68,59 @@ try {
   await click('Retry')
   await click('Cancel queued')
   assert.equal(a.tasks[0].status, 'cancelled')
+  assert.equal(a.tasks[0].budget_minutes, undefined)
+  await click('Open idea to start')
+  await p.getByRole('button', { name: 'Continuous', exact: true }).click()
+  const minutes = p.locator('[name=minutes]')
+  assert.equal(await minutes.inputValue(), '30')
+  for (const invalid of ['', '0', '241', '1.5']) {
+    await minutes.fill(invalid)
+    await click('Queue timed E1')
+    assert.equal(a.tasks.length, 1)
+  }
+  await minutes.fill('12')
+  await click('Queue timed E1')
+  await p.getByText('Timer starts at first pickup.').waitFor()
+  const task = a.tasks[1]
+  assert.equal(task.budget_minutes, 12)
+  task.status = 'running'
+  a.runs.push({
+    id: 'sample',
+    task_id: task.id,
+    status: 'running',
+    started_at: new Date().toISOString(),
+  })
+  a.events.push({
+    id: 'test',
+    run_id: 'sample',
+    sequence: 1,
+    kind: 'finding',
+    text: 'Saved first example.',
+  })
+  sha++
+  const refresh = () => p.locator('button[title="Refresh tasks"]').click()
+  await p.keyboard.press('Escape')
+  await refresh()
+  await nav('Tasks')
+  await p.locator('.desk .line').first().click()
+  await p.getByRole('progressbar').waitFor()
+  await click('Stop exploration')
+  await p.getByText('Stop requested. Waiting for runner.').waitFor()
+  assert.equal(a.events.at(-1).text, 'Stop requested by researcher.')
+  a.tasks[1].status = 'cancelled'
+  sha++
+  await p.keyboard.press('Escape')
+  await refresh()
+  await nav('Ideas')
+  await p.locator('.desk .line').first().click()
+  await p.getByRole('button', { name: 'Continuous', exact: true }).click()
+  await p.getByLabel('Continue from the latest report').check()
+  await click('Queue timed E1')
+  await p.getByText('Timer starts at first pickup.').waitFor()
+  assert.deepEqual(a.explorations.at(-1).parent_ids, [task.exploration_id])
+  assert.equal(a.tasks.at(-1).budget_minutes, 30)
+  await click('Cancel queued')
+  assert.equal(await p.getByRole('button', { name: 'Retry' }).count(), 0)
   await p.keyboard.press('Escape')
   await nav('Matrix')
   await p.locator('td button').first().click()

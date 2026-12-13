@@ -25,6 +25,7 @@ Forma, the research workflows and evaluation tools share this public repository.
 - [x] P3.1 Host the static [Landscape](forma/landscape/README.md) client independently on Google Cloud Run. Connect to private repositories directly from the browser.
 - [x] P3.2 Browse ideas, papers, lineage and matrix cells. Queue manual E1 screening requests, inspect recent activity and review results in Inbox.
 - [x] P3.3 Connect a [Mac T3 runner](forma/runner/README.md) and verify one isolated synthetic round trip. Exercise interruption, retry, duplicate claims and expert guidance with offline tests.
+- [x] Add opt-in continuous E1 screening on one idea with a shared time budget, saved round reports and manual stop.
 - [ ] P3.4 Select the first real E1 batch with an explicit budget. Evaluate report quality and produce complete, versioned exploration artifacts.
 
 Later work includes editable matrices and survey workflows, multi-user registration, external collectors and consent-based benchmark export. The existing Studio cloud pilot retains its separate data model.
