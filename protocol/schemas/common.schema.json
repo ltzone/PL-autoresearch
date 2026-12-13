@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ltzone/PL-autoresearch/protocol/v1/common.schema.json",
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$" },
+    "text": { "type": "string", "pattern": "\\S" },
+    "time": { "type": "string", "format": "date-time" },
+    "positive": { "type": "integer", "minimum": 1 },
+    "axis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label"],
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/id" },
+        "label": { "$ref": "common.schema.json#/$defs/text" },
+        "description": { "$ref": "common.schema.json#/$defs/text" },
+        "summary": { "$ref": "common.schema.json#/$defs/text" },
+        "locked": { "type": "boolean" }
+      }
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ltzone/PL-autoresearch/protocol/v1/artifact.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "kind", "sha256", "media_type"],
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/id" },
+    "kind": { "enum": ["spec", "report", "proof", "counterexample", "context", "other"] },
+    "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "media_type": { "$ref": "common.schema.json#/$defs/text" },
+    "run_id": { "$ref": "common.schema.json#/$defs/id" }
+  }
+}

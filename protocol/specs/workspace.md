@@ -1,0 +1,8 @@
+# Identity, views and revisions
+
+Use an opaque workspace ID. Scope every lookup to the authenticated workspace and landscape, then to a collection and a stable ID. A workspace can contain multiple landscapes. Export one per bundle. Use UTC or offset-qualified RFC 3339 timestamps. Changes to display names and ordering preserve IDs.
+
+- A paper has one catalog record per landscape. Confirmed primary lineage edges point from child to parent and form a forest. Each edge carries evidence. Related edges and proposed edges remain visible without changing the confirmed tree.
+- Each matrix has independent axes. A cell is unique by row and column IDs. A paper can occupy multiple cells. An idea can have zero, one or many placements across matrices. Keep proposed and confirmed placements separate. Both views resolve the same IDs. A missing or empty cell says nothing conclusive about novelty.
+- A landscape revision identifies a snapshot. A matrix revision identifies its structure, memberships and summaries. A writer proposes edits against a base revision. A stale base requires reconciliation. Preserve prior snapshots for replay. Reordering an axis preserves placements. On split or merge, review affected placements and update summaries before accepting the new revision. Preserve locked summaries until their owner explicitly unlocks them.
+- During import, retain source IDs and record any remapping alongside the private source. Preserve unsupported fields and rejected or merged ideas in the original private archive. A field omitted from a public schema is never grounds for deleting the source.

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ltzone/PL-autoresearch/protocol/v1/task.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "kind", "instruction", "status", "input_revision"],
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/id" },
+    "kind": { "enum": ["survey", "expand_matrix", "ideate", "explore", "verify"] },
+    "instruction": { "$ref": "common.schema.json#/$defs/text" },
+    "status": {
+      "enum": ["queued", "running", "waiting", "completed", "failed", "cancelled", "interrupted"]
+    },
+    "exploration_id": { "$ref": "common.schema.json#/$defs/id" },
+    "matrix_id": { "$ref": "common.schema.json#/$defs/id" },
+    "budget_minutes": { "$ref": "common.schema.json#/$defs/positive" },
+    "input_revision": { "$ref": "common.schema.json#/$defs/positive" }
+  },
+  "if": { "properties": { "kind": { "enum": ["explore"] } } },
+  "then": { "required": ["exploration_id"] }
+}

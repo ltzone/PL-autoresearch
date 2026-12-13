@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ltzone/PL-autoresearch/protocol/v1/review.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "exploration_id", "at", "decision"],
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/id" },
+    "exploration_id": { "$ref": "common.schema.json#/$defs/id" },
+    "at": { "$ref": "common.schema.json#/$defs/time" },
+    "decision": { "enum": ["continue", "branch", "archive", "reject", "guide"] },
+    "rating": { "enum": ["R0", "R1", "R2", "R3", "R4"] },
+    "feedback": { "$ref": "common.schema.json#/$defs/text" }
+  }
+}

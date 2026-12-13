@@ -1,0 +1,154 @@
+{
+  "protocol_version": "1.0.0",
+  "workspace": { "id": "synthetic", "access": "private" },
+  "landscape": { "id": "toy", "name": "Toy intersections", "revision": 2 },
+  "exported_at": "2026-01-01T10:30:00Z",
+  "papers": [
+    { "id": "p1", "title": "Synthetic calculus A" },
+    { "id": "p2", "title": "Synthetic calculus B" }
+  ],
+  "lineage": [
+    {
+      "id": "edge1",
+      "paper_id": "p2",
+      "parent_paper_id": "p1",
+      "relation": "primary",
+      "status": "confirmed",
+      "evidence": "Synthetic B, §2 extends A."
+    }
+  ],
+  "matrices": [
+    {
+      "id": "semantics",
+      "name": "Semantics × features",
+      "revision": 2,
+      "rows": [{ "id": "direct", "label": "Direct semantics" }],
+      "columns": [
+        { "id": "records", "label": "Records" },
+        { "id": "functions", "label": "Functions" }
+      ],
+      "cells": [
+        { "id": "c1", "row_id": "direct", "column_id": "records", "paper_ids": ["p1", "p2"] },
+        { "id": "c2", "row_id": "direct", "column_id": "functions", "paper_ids": ["p2"] }
+      ]
+    }
+  ],
+  "ideas": [
+    {
+      "id": "i1",
+      "source": "researcher",
+      "title": "Projection",
+      "question": "Does projection preserve typing?",
+      "paper_ids": ["p1"],
+      "placements": [{ "matrix_id": "semantics", "cell_id": "c1", "status": "confirmed" }]
+    },
+    {
+      "id": "i2",
+      "source": "agent",
+      "title": "Sharing",
+      "question": "When is sharing observable?",
+      "paper_ids": [],
+      "placements": []
+    }
+  ],
+  "explorations": [
+    {
+      "id": "r1",
+      "stage": "E1",
+      "idea_id": "i1",
+      "parent_ids": [],
+      "question": "Check projection on A & B.",
+      "outcome": "open"
+    }
+  ],
+  "runners": [{ "id": "worker1", "adapter": "mock", "capabilities": ["explore"] }],
+  "tasks": [
+    {
+      "id": "t1",
+      "kind": "explore",
+      "exploration_id": "r1",
+      "status": "completed",
+      "instruction": "Check the smallest examples.",
+      "input_revision": 1
+    }
+  ],
+  "runs": [
+    {
+      "id": "a1",
+      "task_id": "t1",
+      "runner_id": "worker1",
+      "status": "interrupted",
+      "harness": "mock-v1",
+      "started_at": "2026-01-01T10:00:00Z",
+      "ended_at": "2026-01-01T10:01:00Z"
+    },
+    {
+      "id": "a2",
+      "task_id": "t1",
+      "runner_id": "worker1",
+      "status": "completed",
+      "harness": "mock-v1",
+      "started_at": "2026-01-01T10:02:00Z",
+      "ended_at": "2026-01-01T10:20:00Z"
+    }
+  ],
+  "events": [
+    {
+      "id": "e1",
+      "run_id": "a1",
+      "sequence": 1,
+      "at": "2026-01-01T10:01:00Z",
+      "kind": "failure",
+      "text": "Simulated interruption."
+    },
+    {
+      "id": "e2",
+      "run_id": "a2",
+      "sequence": 1,
+      "at": "2026-01-01T10:04:00Z",
+      "kind": "checkpoint",
+      "text": "Projection works on distinct labels. What else should we test?"
+    },
+    {
+      "id": "e3",
+      "run_id": "a2",
+      "sequence": 2,
+      "at": "2026-01-01T10:19:00Z",
+      "kind": "result",
+      "text": "One example checked. General case open.",
+      "artifact_ids": ["f1"]
+    }
+  ],
+  "interventions": [
+    {
+      "id": "h1",
+      "checkpoint_id": "e2",
+      "at": "2026-01-01T10:06:00Z",
+      "text": "Try the same label twice.",
+      "context": "partial",
+      "origin": "live"
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "f1",
+      "kind": "report",
+      "run_id": "a2",
+      "media_type": "text/plain",
+      "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    }
+  ],
+  "verifications": [
+    {
+      "id": "v1",
+      "artifact_id": "f1",
+      "method": "bounded_test",
+      "source": "reported",
+      "claim": "One synthetic example",
+      "result": "passed"
+    }
+  ],
+  "reviews": [
+    { "id": "d1", "exploration_id": "r1", "at": "2026-01-01T10:25:00Z", "decision": "continue" }
+  ]
+}

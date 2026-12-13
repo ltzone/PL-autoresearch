@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ltzone/PL-autoresearch/protocol/v1/workspace.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "access"],
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/id" },
+    "access": { "enum": ["private", "research_opt_in", "shareable"] },
+    "consent_ref": { "$ref": "common.schema.json#/$defs/id" }
+  },
+  "if": { "properties": { "access": { "enum": ["research_opt_in", "shareable"] } } },
+  "then": { "required": ["consent_ref"] }
+}

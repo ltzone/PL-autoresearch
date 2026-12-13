@@ -1,0 +1,14 @@
+{
+  "name": "pl-autoresearch-protocol",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test validation/*.test.mjs",
+    "validate": "node validation/validate.mjs"
+  },
+  "dependencies": {
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1"
+  }
+}

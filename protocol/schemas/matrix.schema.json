@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ltzone/PL-autoresearch/protocol/v1/matrix.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "revision", "rows", "columns", "cells"],
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/id" },
+    "name": { "$ref": "common.schema.json#/$defs/text" },
+    "revision": { "$ref": "common.schema.json#/$defs/positive" },
+    "rows": {
+      "type": "array",
+      "items": { "$ref": "common.schema.json#/$defs/axis" },
+      "minItems": 1
+    },
+    "columns": {
+      "type": "array",
+      "items": { "$ref": "common.schema.json#/$defs/axis" },
+      "minItems": 1
+    },
+    "cells": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "row_id", "column_id", "paper_ids"],
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/id" },
+          "row_id": { "$ref": "common.schema.json#/$defs/id" },
+          "column_id": { "$ref": "common.schema.json#/$defs/id" },
+          "paper_ids": {
+            "type": "array",
+            "items": { "$ref": "common.schema.json#/$defs/id" },
+            "uniqueItems": true
+          },
+          "summary": { "$ref": "common.schema.json#/$defs/text" },
+          "obstacles": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/text" } },
+          "locked": { "type": "boolean" }
+        }
+      }
+    }
+  }
+}

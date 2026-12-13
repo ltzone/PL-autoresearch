@@ -4,7 +4,7 @@ project = 'pl-theory-vooidtos'
 if len(sys.argv)!=2:
     raise SystemExit('usage: python3 issue-invite.py /path/outside/repo/new-private-file')
 p=pathlib.Path(sys.argv[1]).expanduser().resolve()
-if p.is_relative_to(pathlib.Path(__file__).resolve().parents[1]):
+if p.is_relative_to(pathlib.Path(__file__).resolve().parents[2]):
     raise SystemExit('Choose a private path outside the repository')
 auth=subprocess.check_output(['gcloud','auth','print-access-token'],text=True).strip()
 code='forma_'+secrets.token_hex(32)

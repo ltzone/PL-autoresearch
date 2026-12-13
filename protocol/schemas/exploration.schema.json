@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ltzone/PL-autoresearch/protocol/v1/exploration.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "question", "stage", "parent_ids", "outcome"],
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/id" },
+    "question": { "$ref": "common.schema.json#/$defs/text" },
+    "stage": { "enum": ["E1", "E2", "E3"] },
+    "parent_ids": {
+      "type": "array",
+      "items": { "$ref": "common.schema.json#/$defs/id" },
+      "uniqueItems": true
+    },
+    "outcome": { "enum": ["undetermined", "open", "refuted", "supported", "inconclusive"] },
+    "idea_id": { "$ref": "common.schema.json#/$defs/id" },
+    "finding": { "$ref": "common.schema.json#/$defs/text" },
+    "skill_epoch": { "$ref": "common.schema.json#/$defs/id" }
+  }
+}

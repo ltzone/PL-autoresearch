@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ltzone/PL-autoresearch/protocol/v1/idea.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "title", "question", "source", "paper_ids", "placements"],
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/id" },
+    "title": { "$ref": "common.schema.json#/$defs/text" },
+    "question": { "$ref": "common.schema.json#/$defs/text" },
+    "source": { "enum": ["researcher", "agent", "import"] },
+    "paper_ids": {
+      "type": "array",
+      "items": { "$ref": "common.schema.json#/$defs/id" },
+      "uniqueItems": true
+    },
+    "placements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["matrix_id", "cell_id", "status"],
+        "properties": {
+          "matrix_id": { "$ref": "common.schema.json#/$defs/id" },
+          "cell_id": { "$ref": "common.schema.json#/$defs/id" },
+          "status": { "enum": ["proposed", "confirmed"] }
+        }
+      }
+    },
+    "priority": { "$ref": "common.schema.json#/$defs/text" },
+    "generator": { "$ref": "common.schema.json#/$defs/text" },
+    "example": { "$ref": "common.schema.json#/$defs/text" },
+    "tension": { "$ref": "common.schema.json#/$defs/text" },
+    "litmus_test": { "$ref": "common.schema.json#/$defs/text" },
+    "recommended_stage": { "enum": ["E1", "E2", "E3"] }
+  }
+}

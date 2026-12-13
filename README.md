@@ -1,59 +1,34 @@
-# PL-Autoresearch
+# PL-autoresearch
 
-An evaluation-based meta-study and continuous research lab for exploring whether AI agents can autonomously conduct Programming Languages (PL) research and learn reusable design judgment from expert feedback — using Disjoint Intersection Types (DIT) as the primary case study.
+A public monorepo for human–AI collaboration and autonomous programming languages research. Disjoint intersection types (DIT) are the initial case study. Our research asks whether agents can propose and evaluate language designs, when expert intervention helps, and how well skills transfer to new problems.
 
-## Repository Structure
+## Start here
 
-```text
-PL-autoresearch/
-├── admin/            # Human-only private notes & experiment records (agents never modify; workers never read)
-├── dashboard/        # Local interactive web dashboard (Inbox, Research Map, Tree, Skills, Backlog & Metrics)
-├── literature/       # Pre-experiment DIT paper corpus (.txt), catalog (index.json), and initial Feature Matrix
-├── seeds/            # Read-only Lean 4 anchor calculi & binding scaffolds shared by E2/E3 explorations
-├── skills/           # Versioned PL skills (active/, registry.json, frozen snapshots/ for transfer tests)
-├── research/         # Experiment state: backlog.json, graph.json, reviews.jsonl, events.jsonl, replay_bench/
-├── explorations/     # Self-contained per-task workspaces (explorations/R-0001/, ... + _template/)
-└── scripts/          # Lightweight CLI utilities (task creation, Lean structural audit, skill snapshotting, literature scan)
+| Module | What lives here | Entry point |
+|---|---|---|
+| [Protocol](protocol/README.md) | Versioned research exchange schemas, synthetic example, offline validator | `npm --prefix protocol ci && npm --prefix protocol run validate` |
+| [Forma](forma/README.md) | Studio, API, Codex agent, Lean worker and release tooling | `cd forma/studio && npm ci && npm run dev` |
+| [Autoresearch](autoresearch/README.md) | Research stages, workflow boundaries and local utilities | [Exploration template](explorations/_template/) |
+| [Benchmark](benchmark/README.md) | Local review dashboard, replay collection and tests | `node benchmark/dashboard/server.mjs` |
+
+Use Node 22.20 or later. Run commands from the repository root unless a guide says otherwise. See the [roadmap](ROADMAP.md) for delivered and planned work, and [AGENTS.md](AGENTS.md) for experiment rules.
+
+## Public code, private workspaces
+
+Publish the protocols, reusable workflows, tools and reviewed examples here. Keep individual researchers' libraries, private ideas, identities, transcripts, proofs and raw review data in their own storage outside this public checkout. Use synthetic fixtures for tests. Check permission and review contents before publishing any derivative.
+
+The existing DIT pilot still uses `literature/`, `explorations/`, `research/`, `seeds/` and `skills/`. Their existing formats and audit trails stay in place during P0–P1. Review pending data files separately from code changes. Ignored directories are only a safeguard against accidental staging. They cannot protect tracked files. Studio builds and protocol tests do not require the pilot data.
+
+## Local checks
+
+```sh
+npm --prefix protocol ci
+npm --prefix protocol test
+npm --prefix protocol run validate
+npm --prefix forma/studio ci
+npm --prefix forma/studio test
+npm --prefix forma/studio run build
+node --test benchmark/dashboard/benchmark.test.mjs
 ```
 
-### Why Subdirectories (`explorations/<id>/`) Instead of Git Worktrees?
-
-Each PL idea exploration is an independent research artifact (spec, counterexamples, Lean formalization, trajectory) that does not merge into a single shared codebase. Storing each task in its own self-contained subdirectory under `explorations/`:
-- Isolates parallel worker agents cleanly (each agent writes only inside its own `explorations/<id>/`),
-- Keeps all succeeded, failed, and open runs directly inspectable on `main` for the dashboard and meta-analysis,
-- Supports per-exploration Lean 4 formalizations (`explorations/<id>/lean/`) referencing shared base packages in `seeds/` without duplicating heavy dependencies.
-
-(If a future task ever needs to branch an existing shared Lean repository during active execution, ephemeral worktrees can live under `.worktrees/` (gitignored) and archive final outputs into `explorations/<id>/`.)
-
-## Quick Start
-
-### 1. Prepare Literature Corpus
-Drop `.txt` versions of related DIT papers into `literature/papers/`, then run:
-```bash
-python3 scripts/scan_literature.py
-```
-Then ask an agent to populate `literature/index.json` and `literature/feature_matrix.json` from the corpus.
-
-### 2. Launch the Dashboard
-```bash
-node dashboard/server.mjs
-```
-Open `http://localhost:4317` in your browser.
-- Includes a **Preview Sample Data** toggle (client-side only; never modifies files) so you can inspect every view before running your first batch of explorations.
-- Supports **Blinded Review Mode**, automatic **Card/Brief/Full reading-time tracking**, **R0–R4 ratings**, and direct persistence to `research/reviews.jsonl`, `research/backlog.json`, `research/graph.json`, and `skills/registry.json`.
-
-### 3. Create & Audit Explorations
-```bash
-# Create a new exploration workspace from template
-python3 scripts/new_exploration.py --title "Can recursive opening eliminate explicit maps?" --generator Simplification --stage E1
-
-# Compute structural Lean metrics for an exploration
-python3 scripts/audit_lean.py explorations/R-0001/lean
-
-# Freeze a skill epoch snapshot for held-out transfer experiments
-python3 scripts/snapshot_skills.py --epoch V0 --note "Initial baseline before expert feedback"
-```
-
-### Expert feedback and replay
-
-Open **Replay Lab** to freeze a pre-feedback checkpoint, collect independent local or offline replies and export a selected prefix. This works with pasted exchanges before any corpus or pilot is ready. See the [collection protocol](research/replay_bench/README.md) for privacy, data boundaries and validation.
+[Studio](forma/studio/README.md) includes browser checks. [Cloud operations](forma/CLOUD.md) describes separate deployment sources. Never deploy the repository root or the local evaluation server.

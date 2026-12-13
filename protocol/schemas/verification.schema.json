@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ltzone/PL-autoresearch/protocol/v1/verification.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "artifact_id", "claim", "method", "result", "source"],
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/id" },
+    "artifact_id": { "$ref": "common.schema.json#/$defs/id" },
+    "claim": { "$ref": "common.schema.json#/$defs/text" },
+    "method": { "enum": ["bounded_test", "paper", "lean_compile", "lean_axiom_audit"] },
+    "result": { "enum": ["passed", "failed", "unknown"] },
+    "source": { "enum": ["reported", "independent"] },
+    "theorem": { "$ref": "common.schema.json#/$defs/text" },
+    "toolchain": { "$ref": "common.schema.json#/$defs/text" },
+    "axioms": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/text" } }
+  },
+  "if": { "properties": { "method": { "enum": ["lean_compile", "lean_axiom_audit"] } } },
+  "then": { "required": ["theorem", "toolchain"] },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "method": { "const": "lean_axiom_audit" }, "result": { "const": "passed" } }
+      },
+      "then": { "required": ["axioms"] }
+    }
+  ]
+}

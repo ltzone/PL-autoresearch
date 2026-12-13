@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ltzone/PL-autoresearch/protocol/v1/intervention.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "checkpoint_id", "at", "text", "context", "origin"],
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/id" },
+    "checkpoint_id": { "$ref": "common.schema.json#/$defs/id" },
+    "at": { "$ref": "common.schema.json#/$defs/time" },
+    "text": { "$ref": "common.schema.json#/$defs/text" },
+    "context": { "enum": ["complete", "partial", "unknown"] },
+    "origin": { "enum": ["live", "historical"] },
+    "spec_artifact_id": { "$ref": "common.schema.json#/$defs/id" }
+  }
+}

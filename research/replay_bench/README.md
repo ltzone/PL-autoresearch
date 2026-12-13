@@ -16,4 +16,4 @@ Run `node dashboard/server.mjs` locally and choose **Replay Lab**. This is a man
 
 Raw cases and replies live in the gitignored `interventions/private/` directory. Back them up privately. The study alias is self-reported. The SHA-256 digest binds the question and context to a case ID and detects mismatches, without authenticating contributors. Reimporting the same reply ID is idempotent. Distinct submissions from one alias are retained. Internal replay consent does not authorize publication. Check permission separately for pasted conversations and sharing materials with other people or providers. No keystrokes or unfinished drafts are saved. The ordinary Inbox review log is separate.
 
-Run `node --test dashboard/benchmark.test.mjs` to check isolation, reply validation, duplicate handling and prefix exports on temporary data.
+Run `node --test benchmark/dashboard/benchmark.test.mjs` to check isolation, reply validation, duplicate handling and prefix exports on temporary data.

@@ -25,7 +25,7 @@ export const tools = [
   ),
   schema(
     'search_literature',
-    'Search the read-only HKUPLG text corpus for a literal phrase, case insensitive. Empty query lists papers.',
+    'Search the read-only shared release corpus for a literal phrase, case insensitive. Empty query lists papers.',
     { query: 'Phrase or empty string' },
   ),
   schema(

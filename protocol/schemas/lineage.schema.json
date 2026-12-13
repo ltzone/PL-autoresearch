@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ltzone/PL-autoresearch/protocol/v1/lineage.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "paper_id", "parent_paper_id", "relation", "status", "evidence"],
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/id" },
+    "paper_id": { "$ref": "common.schema.json#/$defs/id" },
+    "parent_paper_id": { "$ref": "common.schema.json#/$defs/id" },
+    "relation": { "enum": ["primary", "related"] },
+    "status": { "enum": ["proposed", "confirmed"] },
+    "evidence": { "$ref": "common.schema.json#/$defs/text" }
+  }
+}

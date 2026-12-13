@@ -1,8 +1,8 @@
 # Forma · PL Theory Studio
 
-React and TypeScript research workspace with a local demo and an invite-only cloud mode. See [cloud operations](CLOUD.md) for individual access codes, verification limits and data collection. The sibling dashboard is the local experiment administrator. Neither its APIs nor its research files are deployed here.
+React and TypeScript research workspace with a local demo and an invite-only cloud mode. See [cloud operations](../CLOUD.md) for individual access codes, verification limits and data collection. The [benchmark dashboard](../../benchmark/README.md) is the local experiment administrator. Neither its APIs nor its research files are deployed here.
 
-Use Node 22.20 or later. Run `npm ci`, then `npm run dev` for development. Run `npm test`, `npm run build` and `npm run preview` for the production build at http://127.0.0.1:4173.
+Run the commands in this guide from `forma/studio/` using Node 22.20 or later. Run `npm ci`, then `npm run dev` for development. Run `npm test`, `npm run build` and `npm run preview` for the production build at http://127.0.0.1:4173.
 
 ## Starting a project
 

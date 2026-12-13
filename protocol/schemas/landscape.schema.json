@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ltzone/PL-autoresearch/protocol/v1/landscape.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "revision"],
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/id" },
+    "name": { "$ref": "common.schema.json#/$defs/text" },
+    "revision": { "$ref": "common.schema.json#/$defs/positive" },
+    "goal": { "$ref": "common.schema.json#/$defs/text" }
+  }
+}

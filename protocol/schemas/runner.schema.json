@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ltzone/PL-autoresearch/protocol/v1/runner.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "adapter", "capabilities"],
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/id" },
+    "adapter": { "$ref": "common.schema.json#/$defs/text" },
+    "capabilities": {
+      "type": "array",
+      "items": { "enum": ["survey", "expand_matrix", "ideate", "explore", "verify"] },
+      "minItems": 1,
+      "uniqueItems": true
+    }
+  }
+}

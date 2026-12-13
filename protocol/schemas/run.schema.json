@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ltzone/PL-autoresearch/protocol/v1/run.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "task_id", "runner_id", "status", "started_at", "harness"],
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/id" },
+    "task_id": { "$ref": "common.schema.json#/$defs/id" },
+    "runner_id": { "$ref": "common.schema.json#/$defs/id" },
+    "status": { "enum": ["running", "waiting", "completed", "failed", "cancelled", "interrupted"] },
+    "started_at": { "$ref": "common.schema.json#/$defs/time" },
+    "harness": { "$ref": "common.schema.json#/$defs/text" },
+    "ended_at": { "$ref": "common.schema.json#/$defs/time" },
+    "model": { "$ref": "common.schema.json#/$defs/text" },
+    "skill_digest": { "$ref": "common.schema.json#/$defs/text" }
+  },
+  "if": {
+    "properties": { "status": { "enum": ["completed", "cancelled", "interrupted", "failed"] } }
+  },
+  "then": { "required": ["ended_at"] },
+  "else": { "not": { "required": ["ended_at"] } }
+}

@@ -27,3 +27,11 @@ dashboard/.cache/
 
 # Local, consent-scoped expert data. Keep raw replies out of commits.
 research/replay_bench/interventions/private/
+
+# Package installs, local exports and workspace caches
+/protocol/node_modules/
+/benchmark/dashboard/.cache/
+/benchmark/dashboard/node_modules/
+.forma/
+/workspaces/
+/private-data/
