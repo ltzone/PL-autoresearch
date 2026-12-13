@@ -156,7 +156,28 @@ try {
     run_id: 'sample',
     sequence: 1,
     kind: 'finding',
-    text: 'Saved first example.',
+    text: [
+      '## Saved example',
+      '',
+      '**Finding** with `x : A`.',
+      '',
+      '- First case',
+      '- Second case',
+      '',
+      '> Check the base rule.',
+      '',
+      '| Rule | Status |',
+      '| --- | --- |',
+      '| Projection | Open |',
+      '',
+      '```lean',
+      'def exampleName := "**literal**"',
+      '```',
+      '',
+      '[Source](https://example.org/paper)',
+      '![Remote image](https://example.org/image.png)',
+      '<b>literal HTML</b>',
+    ].join('\n'),
   })
   sha++
   const refresh = () => p.locator('button[title="Refresh tasks"]').click()
@@ -169,6 +190,24 @@ try {
     await p.getByRole('link', { name: 'Open in T3' }).getAttribute('href'),
     link,
   )
+  const message = p.locator('.edge .message').first()
+  await message.getByRole('heading', { name: 'Saved example' }).waitFor()
+  assert.equal(await message.locator('strong').innerText(), 'Finding')
+  assert.equal(await message.locator('li').count(), 2)
+  assert.equal(await message.locator('table td').count(), 2)
+  assert.equal(
+    await message.locator('blockquote').innerText(),
+    'Check the base rule.',
+  )
+  assert.match(
+    await message.locator('pre code').textContent(),
+    /[*][*]literal[*][*]/,
+  )
+  assert.equal(
+    await message.locator('a').getAttribute('rel'),
+    'noopener noreferrer',
+  )
+  assert.equal(await message.locator('img,b').count(), 0)
   await click('Stop exploration')
   await p.getByText('Stop requested. Waiting for runner.').waitFor()
   assert.equal(a.events.at(-1).text, 'Stop requested by researcher.')

@@ -1,3 +1,4 @@
+import Message from './Message'
 import Preferences, { useUI } from './Preferences'
 import React, { useEffect, useState, useRef } from 'react'
 import {
@@ -492,11 +493,15 @@ export default function Board({ b, initial, client, repo, close }) {
               <small>
                 {date(e.at, locale)} · {tr(e.kind)}
               </small>
-              <p>
-                {e.kind === 'progress' && e.text.startsWith(turnPrefix)
-                  ? tr('Connected to T3')
-                  : e.text}
-              </p>
+              {e.kind === 'progress' ? (
+                <p>
+                  {e.text.startsWith(turnPrefix)
+                    ? tr('Connected to T3')
+                    : tr(e.text)}
+                </p>
+              ) : (
+                <Message text={e.text} />
+              )}
               {a.interventions
                 .filter((i) => i.checkpoint_id === e.id)
                 .map((i) => (

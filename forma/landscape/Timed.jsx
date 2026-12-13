@@ -1,3 +1,4 @@
+import Message from './Message'
 import { useUI } from './Preferences'
 import React, { useEffect, useState } from 'react'
 import {
@@ -152,7 +153,11 @@ export function TimedProgress({ a, task, busy, onStop }) {
       ) : (
         harness && <small>{harness}</small>
       )}
-      <div>{status}</div>
+      {!running && events.length ? (
+        <Message text={status} />
+      ) : (
+        <div>{status}</div>
+      )}
       {running && !round && (
         <small>{tr('Requires a connected T3 runner on your Mac.')}</small>
       )}
@@ -164,7 +169,7 @@ export function TimedProgress({ a, task, busy, onStop }) {
         />
       )}
       {task.status === 'waiting' && (
-        <div>{events.findLast((e) => e.kind === 'checkpoint')?.text}</div>
+        <Message text={events.findLast((e) => e.kind === 'checkpoint')?.text} />
       )}
       {onStop &&
         ['running', 'waiting'].includes(task.status) &&
