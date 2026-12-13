@@ -1,3 +1,4 @@
+import { useUI } from './Preferences'
 import React, { useEffect, useState } from 'react'
 import {
   active,
@@ -13,6 +14,7 @@ import {
 import { Clock, Play } from 'lucide-react'
 
 export function QueueForm({ busy, allowTimed, source, submit }) {
+  const { tr, locale } = useUI()
   const [continuous, setContinuous] = useState(false)
   return (
     <form
@@ -32,20 +34,20 @@ export function QueueForm({ busy, allowTimed, source, submit }) {
       }}
     >
       {allowTimed && (
-        <div className="run-mode" role="group" aria-label="E1 mode">
+        <div className="run-mode" role="group" aria-label={tr('E1 mode')}>
           <button
             type="button"
             aria-pressed={!continuous}
             onClick={() => setContinuous(false)}
           >
-            Single run
+            {tr('Single run')}
           </button>
           <button
             type="button"
             aria-pressed={continuous}
             onClick={() => setContinuous(true)}
           >
-            Continuous
+            {tr('Continuous')}
           </button>
         </div>
       )}
@@ -53,7 +55,7 @@ export function QueueForm({ busy, allowTimed, source, submit }) {
         <>
           <label className="minutes">
             <Clock />
-            Time budget
+            {tr('Time budget')}
             <input
               type="number"
               name="minutes"
@@ -63,13 +65,19 @@ export function QueueForm({ busy, allowTimed, source, submit }) {
               step="1"
               defaultValue="30"
             />
-            min
+            {tr('min')}
           </label>
           <small>
-            1–{maxMinutes} minutes from first pickup, including time awaiting
-            guidance. Up to {maxRounds} rounds on this idea. Rounds share one T3
-            thread. The runner saves each finding to private GitHub and requests
-            a stop at the deadline.
+            {locale === 'zh-CN' ? (
+              `首次领取后计时 1–${maxMinutes} 分钟，包含等待指导的时间。最多 ${maxRounds} 轮，沿用同一条 T3 线程。每轮结果保存至 GitHub 私有仓库，到点请求停止。`
+            ) : (
+              <>
+                1–{maxMinutes} minutes from first pickup, including time
+                awaiting guidance. Up to {maxRounds} rounds on this idea. Rounds
+                share one T3 thread. The runner saves each finding to private
+                GitHub and requests a stop at the deadline.
+              </>
+            )}
           </small>
           {source && (
             <label>
@@ -78,31 +86,32 @@ export function QueueForm({ busy, allowTimed, source, submit }) {
                 name="parent"
                 value={source.exploration_id}
               />{' '}
-              Continue from the latest report
+              {tr('Continue from the latest report')}
             </label>
           )}
         </>
       ) : (
-        <small>One E1 screening in a new T3 thread.</small>
+        <small>{tr('One E1 screening in a new T3 thread.')}</small>
       )}
       <textarea
         name="note"
         maxLength="3000"
         placeholder={
           continuous
-            ? 'What should the agent investigate or try to refute?'
-            : 'Optional guidance for the runner'
+            ? tr('What should the agent investigate or try to refute?')
+            : tr('Optional guidance for the runner')
         }
       />
       <button disabled={busy} className="primary">
         <Play />
-        {continuous ? 'Queue timed E1' : 'Queue E1 exploration'}
+        {tr(continuous ? 'Queue timed E1' : 'Queue E1 exploration')}
       </button>
     </form>
   )
 }
 
 export function TimedProgress({ a, task, busy, onStop }) {
+  const { tr, locale } = useUI()
   const [time, setTime] = useState(Date.now)
   const end = deadline(a, task)
   const running = active(task)
@@ -118,37 +127,38 @@ export function TimedProgress({ a, task, busy, onStop }) {
   const harness = latest(a, task)?.harness
   const stopRequested = stopping(a, task)
   const status = !running
-    ? events.at(-1)?.text || 'Cancelled before pickup.'
+    ? events.at(-1)?.text || tr('Cancelled before pickup.')
     : stopRequested
-      ? 'Stop requested. Waiting for runner.'
+      ? tr('Stop requested. Waiting for runner.')
       : !round
-        ? 'Timer starts at first pickup.'
+        ? tr('Timer starts at first pickup.')
         : !seconds
-          ? 'Budget reached. Waiting for stop confirmation.'
+          ? tr('Budget reached. Waiting for stop confirmation.')
           : Math.floor(seconds / 60) +
             ':' +
             String(seconds % 60).padStart(2, '0') +
-            ' left · ends ' +
-            new Date(end).toLocaleTimeString()
+            (locale === 'zh-CN' ? ' 后结束 · 截止于 ' : ' left · ends ') +
+            new Date(end).toLocaleTimeString(locale)
   return (
     <section className="budget">
       <strong>
-        Continuous · {task.budget_minutes} min · {round} / {maxRounds} rounds
+        {tr('Continuous')} · {task.budget_minutes} {tr('min')} · {round} /{' '}
+        {maxRounds} {tr('rounds')}
       </strong>
       {link ? (
         <a href={link} target="_blank" rel="noopener noreferrer">
-          Open in T3 ↗
+          {tr('Open in T3 ↗')}
         </a>
       ) : (
         harness && <small>{harness}</small>
       )}
       <div>{status}</div>
       {running && !round && (
-        <small>Requires a connected T3 runner on your Mac.</small>
+        <small>{tr('Requires a connected T3 runner on your Mac.')}</small>
       )}
       {running && round > 0 && (
         <progress
-          aria-label="Elapsed budget"
+          aria-label={tr('Elapsed budget')}
           max={task.budget_minutes * 60}
           value={Math.max(0, task.budget_minutes * 60 - seconds)}
         />
@@ -161,7 +171,7 @@ export function TimedProgress({ a, task, busy, onStop }) {
         seconds > 0 &&
         !stopRequested && (
           <button disabled={busy} onClick={onStop}>
-            Stop exploration
+            {tr('Stop exploration')}
           </button>
         )}
     </section>

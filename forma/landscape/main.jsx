@@ -1,3 +1,4 @@
+import Preferences, { useUI, PreferencesProvider } from './Preferences'
 import React, { useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ArrowRight, GitBranch, LockKeyhole, Layers } from 'lucide-react'
@@ -8,6 +9,7 @@ import Board from './Board'
 import './style.css'
 
 function Connect({ open }) {
+  const { tr } = useUI()
   const [busy, setBusy] = useState(false),
     [error, setError] = useState('')
   async function submit(e) {
@@ -44,17 +46,19 @@ function Connect({ open }) {
   }
   return (
     <main className="landing">
+      <Preferences />
       <form onSubmit={submit} autoComplete="off">
         <div className="logo">
           <Layers size={22} /> Forma <span>/ Landscape</span>
         </div>
-        <h1>Open your workspace</h1>
+        <h1>{tr('Open your workspace')}</h1>
         <p>
-          Your research lives in a private GitHub repository. This browser
-          connects directly to GitHub.
+          {tr(
+            'Your research lives in a private GitHub repository. This browser connects directly to GitHub.',
+          )}
         </p>
         <label>
-          Repository
+          {tr('Repository')}
           <input
             name="repo"
             required
@@ -63,21 +67,22 @@ function Connect({ open }) {
           />
         </label>
         <label>
-          Landscape
+          {tr('Landscape')}
           <input name="landscape" defaultValue="dit" required />
         </label>
         <label>
-          GitHub fine-grained token
+          {tr('GitHub fine-grained token')}
           <input
             type="password"
             autoComplete="off"
             name="key"
             required
-            placeholder="Repository access only"
+            placeholder={tr('Repository access only')}
           />
         </label>
         <small>
-          <LockKeyhole size={13} /> Kept in memory until reload or disconnect.
+          <LockKeyhole size={13} />{' '}
+          {tr('Kept in memory until reload or disconnect.')}
         </small>
         <p>
           <a
@@ -85,18 +90,19 @@ function Connect({ open }) {
             rel="noreferrer"
             href="https://github.com/settings/personal-access-tokens/new"
           >
-            Create a token
+            {tr('Create a token')}
           </a>{' '}
-          for this repository only. Give Contents read access to browse, read
-          and write to queue and review.
+          {tr(
+            'for this repository only. Give Contents read access to browse, read and write to queue and review.',
+          )}
         </p>
-        {error && <div role="alert">{error}</div>}
+        {error && <div role="alert">{tr(error)}</div>}
         <button className="primary" disabled={busy}>
-          {busy ? 'Connecting…' : 'Open landscape'}
+          {tr(busy ? 'Connecting…' : 'Open landscape')}
           <ArrowRight size={16} />
         </button>
         <button type="button" className="sample" disabled={busy} onClick={demo}>
-          Explore a synthetic example
+          {tr('Explore a synthetic example')}
         </button>
       </form>
       <aside className="art" aria-hidden="true">
@@ -140,8 +146,8 @@ function Connect({ open }) {
           ))}
         </svg>
         <div>
-          <GitBranch size={16} /> Literature &nbsp; / &nbsp; Ideas &nbsp; /
-          &nbsp; Explorations
+          <GitBranch size={16} /> {tr('Literature')}　/　{tr('Ideas')}　/　
+          {tr('Explorations')}
         </div>
       </aside>
     </main>
@@ -155,4 +161,8 @@ function App() {
     <Connect open={set} />
   )
 }
-createRoot(document.getElementById('root')).render(<App />)
+createRoot(document.getElementById('root')).render(
+  <PreferencesProvider>
+    <App />
+  </PreferencesProvider>,
+)

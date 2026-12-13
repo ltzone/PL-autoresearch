@@ -1,3 +1,4 @@
+import Preferences, { useUI } from './Preferences'
 import React, { useEffect, useState, useRef } from 'react'
 import {
   Layers,
@@ -50,22 +51,28 @@ const options = ['All', 'Tier-S', 'Tier-A', 'Tier-B']
 const matches = (item, q) =>
   !q || JSON.stringify(item).toLowerCase().includes(q.trim().toLowerCase())
 const short = (id) => id.slice(0, 10)
-const date = (x) =>
+const date = (x, locale) =>
   x
-    ? new Date(x).toLocaleString(undefined, {
+    ? new Date(x).toLocaleString(locale, {
         dateStyle: 'medium',
         timeStyle: 'short',
       })
     : '—'
-const Tag = ({ value }) => <span className={'tag ' + value}>{value}</span>
-const Block = ({ title, children }) =>
-  children ? (
+function Tag({ value }) {
+  const { tr } = useUI()
+  return <span className={'tag ' + value}>{tr(value)}</span>
+}
+function Block({ title, children }) {
+  const { tr } = useUI()
+  return children ? (
     <section className="block">
-      <h3>{title}</h3>
+      <h3>{tr(title)}</h3>
       {children}
     </section>
   ) : null
+}
 function Tree({ b, select, query }) {
+  const { tr } = useUI()
   const [drafts, setDrafts] = useState(true)
   const parents = new Map()
   for (const e of b.lineage)
@@ -110,21 +117,25 @@ function Tree({ b, select, query }) {
             checked={drafts}
             onChange={(e) => setDrafts(e.target.checked)}
           />{' '}
-          Include proposed links
+          {tr('Include proposed links')}
         </label>
-        <small>Open a paper for evidence and related work</small>
+        <small>{tr('Open a paper for evidence and related work')}</small>
       </div>
       {rows.length ? rows : <Empty />}
     </>
   )
 }
 function Empty({ children }) {
+  const { tr } = useUI()
   return (
-    <div className="empty">{children || 'No matches. Try another search.'}</div>
+    <div className="empty">
+      {tr(children || 'No matches. Try another search.')}
+    </div>
   )
 }
 
 export default function Board({ b, initial, client, repo, close }) {
+  const { tr, locale } = useUI()
   const [snapshot, setSnapshot] = useState(initial),
     [page, setPage] = useState('Overview'),
     [menu, setMenu] = useState(false)
@@ -246,8 +257,8 @@ export default function Board({ b, initial, client, repo, close }) {
         </span>
         <small>
           {timed(t)
-            ? t.budget_minutes + ' min · Continuous'
-            : date(latest(a, t)?.ended_at || latest(a, t)?.started_at)}
+            ? t.budget_minutes + ' ' + tr('min') + ' · ' + tr('Continuous')
+            : date(latest(a, t)?.ended_at || latest(a, t)?.started_at, locale)}
         </small>
         <Tag value={t.status} />
       </button>
@@ -257,7 +268,7 @@ export default function Board({ b, initial, client, repo, close }) {
     return (
       <section className="strip">
         <button className="heading" onClick={() => show(view)}>
-          {title}
+          {tr(title)}
           <small>{items.length}</small>
           <ArrowRight />
         </button>
@@ -277,7 +288,7 @@ export default function Board({ b, initial, client, repo, close }) {
         onClick={() => show(p)}
       >
         <Icon />
-        {p}
+        {tr(p)}
         <small>{n}</small>
       </button>
     )
@@ -308,7 +319,7 @@ export default function Board({ b, initial, client, repo, close }) {
           <Block title="Literature">
             {x.paper_ids.length
               ? papers(x.paper_ids).map(paperRow)
-              : 'No indexed paper in this cell. Novelty remains open.'}
+              : tr('No indexed paper in this cell. Novelty remains open.')}
           </Block>
         </>
       )
@@ -325,7 +336,7 @@ export default function Board({ b, initial, client, repo, close }) {
           {/^https?:\/\//.test(x.url) && (
             <p>
               <a href={x.url} target="_blank" rel="noreferrer">
-                Open publication ↗
+                {tr('Open publication ↗')}
               </a>
             </p>
           )}
@@ -342,10 +353,10 @@ export default function Board({ b, initial, client, repo, close }) {
               <div className="edge" key={e.id}>
                 <Tag value={e.status} />{' '}
                 {e.relation === 'related'
-                  ? 'Related'
+                  ? tr('Related')
                   : e.paper_id === x.id
-                    ? 'Builds on'
-                    : 'Follow-up'}
+                    ? tr('Builds on')
+                    : tr('Follow-up')}
                 {paperRow(
                   papers([
                     e.paper_id === x.id ? e.parent_paper_id : e.paper_id,
@@ -419,7 +430,7 @@ export default function Board({ b, initial, client, repo, close }) {
       <>
         <h2>{ideaFor(x)?.title || exp?.question}</h2>
         <p>
-          <Tag value={x.status} /> {exp?.stage} · {exp?.outcome}
+          <Tag value={x.status} /> {exp?.stage} · {tr(exp?.outcome)}
         </p>
         {timed(x) && (
           <TimedProgress
@@ -432,26 +443,26 @@ export default function Board({ b, initial, client, repo, close }) {
         <p>{x.instruction}</p>
         {client && !active(x) && ideaFor(x) && (
           <button className="link" onClick={() => choose('idea', ideaFor(x))}>
-            Open idea to start another run <ArrowRight />
+            {tr('Open idea to start another run')} <ArrowRight />
           </button>
         )}
         {client && (
           <div className="action">
             {x.status === 'queued' && (
               <button disabled={busy} onClick={() => act('cancel')}>
-                Cancel queued task
+                {tr('Cancel queued task')}
               </button>
             )}
             {!timed(x) &&
               ['failed', 'interrupted', 'cancelled'].includes(x.status) && (
                 <button disabled={busy} onClick={() => act('retry')}>
-                  Retry
+                  {tr('Retry')}
                 </button>
               )}
             {x.status === 'completed' && !reviewed(a, x) && (
               <button disabled={busy} onClick={() => act('archive')}>
                 <Archive />
-                Archive in Inbox
+                {tr('Archive in Inbox')}
               </button>
             )}
             {x.status === 'waiting' && Date.now() < deadline(a, x) && (
@@ -465,11 +476,11 @@ export default function Board({ b, initial, client, repo, close }) {
                   required
                   name="note"
                   maxLength="3000"
-                  placeholder="Your guidance"
+                  placeholder={tr('Your guidance')}
                 />
                 <button disabled={busy} className="primary">
                   <Send />
-                  Reply and resume
+                  {tr('Reply and resume')}
                 </button>
               </form>
             )}
@@ -479,17 +490,19 @@ export default function Board({ b, initial, client, repo, close }) {
           {(timed(x) ? log(a, x).reverse() : log(a, x)).map((e) => (
             <div className="edge" key={e.id}>
               <small>
-                {date(e.at)} · {e.kind}
+                {date(e.at, locale)} · {tr(e.kind)}
               </small>
               <p>
                 {e.kind === 'progress' && e.text.startsWith(turnPrefix)
-                  ? 'Connected to T3'
+                  ? tr('Connected to T3')
                   : e.text}
               </p>
               {a.interventions
                 .filter((i) => i.checkpoint_id === e.id)
                 .map((i) => (
-                  <p key={i.id}>Guidance · {i.text}</p>
+                  <p key={i.id}>
+                    {tr('Guidance')} · {i.text}
+                  </p>
                 ))}
             </div>
           ))}
@@ -527,7 +540,7 @@ export default function Board({ b, initial, client, repo, close }) {
             ].map(([p, n, l]) => (
               <button key={p} onClick={() => show(p)}>
                 <strong>{n}</strong>
-                {l}
+                {tr(l)}
               </button>
             ))}
           </div>
@@ -577,7 +590,7 @@ export default function Board({ b, initial, client, repo, close }) {
                 className={t === tier ? 'on' : ''}
                 onClick={() => setTier(t)}
               >
-                {t}
+                {tr(t)}
               </button>
             ))}
           </div>
@@ -592,7 +605,7 @@ export default function Board({ b, initial, client, repo, close }) {
       )
     if (page === 'Matrix')
       return !matrix ? (
-        <Empty>No matrix yet.</Empty>
+        <Empty>{tr('No matrix yet.')}</Empty>
       ) : (
         <>
           <div className="toolbar">
@@ -606,13 +619,13 @@ export default function Board({ b, initial, client, repo, close }) {
                 </option>
               ))}
             </select>
-            <small>Indexed papers · Ideas · Active tasks</small>
+            <small>{tr('Indexed papers · Ideas · Active tasks')}</small>
           </div>
           <div className="grid">
             <table>
               <thead>
                 <tr>
-                  <th>Research map</th>
+                  <th>{tr('Research map')}</th>
                   {matrix.columns.map((c) => (
                     <th key={c.id}>{c.label}</th>
                   ))}
@@ -651,8 +664,9 @@ export default function Board({ b, initial, client, repo, close }) {
             </table>
           </div>
           <small>
-            Empty cells indicate gaps in this collection. Open any cell to
-            inspect its evidence.
+            {tr(
+              'Empty cells indicate gaps in this collection. Open any cell to inspect its evidence.',
+            )}
           </small>
         </>
       )
@@ -668,7 +682,7 @@ export default function Board({ b, initial, client, repo, close }) {
       {menu && (
         <button
           className="shade"
-          aria-label="Close menu"
+          aria-label={tr('Close menu')}
           onClick={() => setMenu(false)}
         />
       )}
@@ -680,16 +694,16 @@ export default function Board({ b, initial, client, repo, close }) {
         {nav('Overview')}
         {nav('Inbox', inbox.length)}
         {nav('Tasks', tasks.length)}
-        <h4>Research</h4>
+        <h4>{tr('Research')}</h4>
         {nav('Matrix', b.matrices.length)}
         {nav('Ideas', b.ideas.length)}
         {nav('Literature', b.papers.length)}
         {nav('Lineage')}
         <footer>
-          <small>{repo}</small>
+          <small>{client ? repo : tr(repo)}</small>
           <button onClick={close}>
             <LogOut />
-            {client ? 'Disconnect' : 'Exit example'}
+            {tr(client ? 'Disconnect' : 'Exit example')}
           </button>
         </footer>
       </nav>
@@ -698,23 +712,26 @@ export default function Board({ b, initial, client, repo, close }) {
           <button
             className="burger"
             onClick={() => setMenu(true)}
-            aria-label="Menu"
+            aria-label={tr('Menu')}
           >
             <Menu />
           </button>
           <b>{b.landscape.name}</b>
           <ChevronRight />
-          {page}
+          {tr(page)}
           <div className="spacer" />
+          <Preferences />
           {client ? (
             <button
-              title="Refresh tasks"
+              title={tr('Refresh tasks')}
               disabled={busy}
               onClick={() => sync()}
             >
               <RefreshCw />
               <small>
-                {busy ? 'Syncing' : new Date(synced).toLocaleTimeString()}
+                {busy
+                  ? tr('Syncing')
+                  : new Date(synced).toLocaleTimeString(locale)}
               </small>
             </button>
           ) : (
@@ -723,13 +740,13 @@ export default function Board({ b, initial, client, repo, close }) {
         </header>
         <div className="desk">
           <div className="title">
-            <h1>{page}</h1>
+            <h1>{tr(page)}</h1>
             {page !== 'Matrix' && (
               <label className="search">
                 <Search />
                 <input
                   ref={search}
-                  placeholder="Search"
+                  placeholder={tr('Search')}
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                 />
@@ -737,7 +754,7 @@ export default function Board({ b, initial, client, repo, close }) {
               </label>
             )}
           </div>
-          {error && !focus && <div role="alert">{error}</div>}
+          {error && !focus && <div role="alert">{tr(error)}</div>}
           {content()}
         </div>
       </div>
@@ -745,20 +762,21 @@ export default function Board({ b, initial, client, repo, close }) {
         <>
           <button
             className="shade"
-            aria-label="Dismiss"
+            aria-label={tr('Dismiss')}
             onClick={() => setFocus(null)}
           />
           <aside className="detail" key={focus.type + selected.id}>
             <header>
               <PanelRight />
-              {focus.type} · {short(selected.id)}
+              {tr(focus.type)} · {short(selected.id)}
               <div className="spacer" />
-              <button aria-label="Close" onClick={() => setFocus(null)}>
+              <Preferences />
+              <button aria-label={tr('Close')} onClick={() => setFocus(null)}>
                 <X />
               </button>
             </header>
             <article>
-              {error && <div role="alert">{error}</div>}
+              {error && <div role="alert">{tr(error)}</div>}
               {detail(selected)}
             </article>
           </aside>

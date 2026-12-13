@@ -183,3 +183,36 @@ small,
     display: none;
   }
 }
+
+.preferences {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 2px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 520;
+}
+.preferences button {
+  height: 32px;
+  width: auto;
+  margin: 0;
+  padding: 0 8px;
+  gap: 5px;
+  white-space: nowrap;
+}
+.landing > .preferences {
+  position: absolute;
+  right: 20px;
+  top: 16px;
+  z-index: 1;
+}
+@media (max-width: 850px) {
+  .landing > .preferences {
+    right: 5%;
+    top: 10px;
+  }
+  .landing form {
+    margin-top: 64px;
+  }
+}
