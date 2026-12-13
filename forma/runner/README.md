@@ -1,10 +1,14 @@
 # Local research runner
 
-This pilot handles one queued read-only E1 exploration at a time. It requires an owner-controlled private GitHub repository with no untrusted writers, a matching trusted checkout, Node 22.20+, GitHub CLI signed in as the owner and a local execution harness. Single runs require T3 Code running with the project registered. Timed runs require a signed-in Codex CLI on the runner PATH. T3 Workflows is optional. The runner uses the CLI thread commands and the project's configured permissions. The prompt requests a read-only report. Enforce any required execution restrictions in T3 itself.
+This pilot handles one read-only E1 screening at a time. It requires an owner-controlled private GitHub repository with no untrusted writers, a matching trusted checkout, Node 22.20+, GitHub CLI signed in as the owner and T3 Code running on the same host. Register the private project in T3. Workflows can stay off. The prompt requests read-only research. Enforce permissions in T3.
 
 ## Connect
 
 From the public repository root, install the validator with `npm --prefix protocol ci`. Set `PROJECT` to your private checkout's absolute path. Register it once via `t3 project add "$PROJECT"` if necessary. Follow the [workspace layout](../landscape/README.md) and keep the same catalog locally and in GitHub. Verify a local project with `t3 thread list --project "$PROJECT" --json`.
+
+For continuous tasks run `node forma/runner/connect.mjs` once on the host. Approve **Forma research runner** with **Supervised** access on the [T3 consent screen](https://t3.codes/docs/outside-agents). The helper opens the browser on macOS. Use `--no-open` to print the local authorization URL instead. The loopback callback expires in 15 minutes. If needed, set FORMA_T3_PORT to the local T3 port.
+
+The OAuth grant and current turn journal live in `~/.config/forma-runner/` with owner-only permissions. Never copy these into a repository. Sign in again after revocation, expiry or a T3 origin change. Access can be revoked in T3 Settings → Sharing & access. The runner checks the private project path, grant lifetime and interrupt capability before picking up a timed job. If authorization is missing it leaves the job queued and logs an error. Cancel any unwanted queued work before reconnecting.
 
 A single pass can start a real model request when there is queued work. Use `node forma/runner/runner.mjs OWNER/REPO "$PROJECT" dit mac-mini`. The provider and model default to codex and gpt-6.3-astra and can be selected with FORMA_PROVIDER and FORMA_MODEL for manual runs.
 
@@ -20,12 +24,12 @@ To keep the job off after login, move its plist out of ~/Library/LaunchAgents af
 
 ## Continuous E1
 
-A task with `budget_minutes` opts into one timed exploration. Use an updated runner before enabling this UI. Check `codex login status` and support for `codex exec --ephemeral --ignore-user-config --sandbox read-only --output-schema`. The local supervisor runs the configured FORMA_MODEL directly in Codex, independently of T3 and FORMA_PROVIDER. Each round consumes model usage. There is no T3 thread for these rounds.
+A new task with `budget_minutes` uses one visible T3 thread. The first round launches a supervised turn. Subsequent rounds and expert replies continue in that thread. Previously started local Codex tasks retain their existing harness and budget. Each round consumes model usage.
 
-- One wall-clock budget covers 1–240 whole minutes from the first claim, including subsequent GitHub writes, downtime and time waiting for guidance. Queue time before that claim is free. A local watchdog terminates the active process group at expiry, including when GitHub is unavailable. This bounds local work, not provider-side billing. Manual stop is polled every ten seconds while connected.
-- Each answer includes a cumulative report, a decision and a next step. The worker saves a finding and claims the next round in the same GitHub update. The new round sees the idea, optional parent report, latest findings and expert guidance. A question goes to Inbox. A reply within budget resumes the same task. Completion, stalled or repeated output, invalid output, low activity storage or 24 rounds also end the loop. There is no automatic promotion or new topic selection.
-- A cutoff preserves completed rounds. A partial answer can be lost. After a crash or ambiguous write, a running claim is never dispatched twice. If no worker remains, the poller closes it at expiry. The dashboard may lag while the runner is busy or offline. To continue later, create a new timed task from the idea and explicitly select the last report.
-- The private activity file holds run metadata, findings and checkpoints. These reports are preliminary E1 evidence. No artifact production or proof verification is implied.
+- One wall-clock budget covers 1–240 whole minutes from first claim, including GitHub writes, downtime and time waiting for guidance. Queue time before pickup is free. Every prompt includes the final deadline and a synthesis window of 10% of the budget, capped at five minutes. A round starting inside that window requests a final synthesis. The runner never steers an unrelated turn.
+- A local timer calls `t3_thread_interrupt` with the recorded thread and run IDs at expiry or on manual stop. GitHub polling for manual stops runs about every five seconds. The runner checks terminal status, retries unconfirmed interrupts and keeps the claim open until reconciliation. An outage, sleep or restart can delay interruption. A deadline does not guarantee a billing cap. T3 can also stop a turn directly.
+- Each turn has a local journal entry and a GitHub progress event. After restart, the runner re-arms the local timer before contacting GitHub. A missing launch acknowledgment is reconciled by prompt marker. It never blindly resends the prompt. If another turn takes over the thread, automation yields to it. To resume research after a stop, queue a new timed task and optionally select the prior report.
+- Each round returns a cumulative finding, decision and next step. A question goes to Inbox. Replying within budget requeues the same task. The runner saves each finding and claims the next round in one write. Completion, stalled or repeated output, invalid output, low activity storage or 24 rounds also end the loop. Previously saved reports survive interruption. Partial replies may be lost. There is no automatic topic selection, promotion, artifact production or proof verification.
 
 ## Single T3 execution
 

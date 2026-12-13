@@ -273,3 +273,18 @@ export function browserRequest(token) {
     return r.json()
   }
 }
+
+// Persist the provider IDs in v1 progress events. Keep old CLI reports readable.
+export const turnPrefix = 'T3 turn · '
+export function t3Turn(a, t) {
+  const e = log(a, t).findLast(
+    (e) => e.kind === 'progress' && e.text.startsWith(turnPrefix),
+  )
+  if (!e) return null
+  const ref = JSON.parse(e.text.slice(turnPrefix.length))
+  check(
+    ref.id === e.run_id && ref.threadId && ref.runId && ref.projectId,
+    'Invalid T3 turn.',
+  )
+  return ref
+}

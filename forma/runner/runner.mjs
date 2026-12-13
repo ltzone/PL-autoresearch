@@ -5,6 +5,7 @@ import { workspace, check } from '../shared/workspace.mjs'
 import { ghRequest, command } from './github.mjs'
 import { tick } from './core.mjs'
 import { codexRound, model } from './codex.mjs'
+import { t3Rounds } from './t3.mjs'
 const [repo, folder, landscape = 'dit', runner = 'mac-mini'] =
   process.argv.slice(2)
 if (!repo || !folder)
@@ -17,6 +18,8 @@ const t3 = (args, input) =>
 const list = () => t3(['list', '--project', root])
 const adapter = {
   model,
+  t3: t3Rounds(root, landscape, model, process.env.FORMA_PROVIDER || 'codex'),
+  // Only previously claimed Codex tasks can resume on the old harness.
   round: (input, options) => codexRound(root, input, options),
   async ready(b, timed = false) {
     const local = JSON.parse(

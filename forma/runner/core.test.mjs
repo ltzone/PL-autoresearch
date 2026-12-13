@@ -250,3 +250,65 @@ test('no over-budget or smoke dispatch', async () => {
   await assert.rejects(f.step(), /Only catalog/)
   assert.equal(f.data().runs.length, 0)
 })
+
+test('T3 claim stores the exact turn, resumes after a crash and reuses the same thread', async () => {
+  const f = timedFixture(async () => assert.fail('No Codex fallback'))
+  const calls = []
+  f.adapter.t3 = {
+    ready: async () => {},
+    clear: () => {},
+    async round(prompt, options) {
+      const { resume, id, prior, deadline } = options
+      calls.push({ resume, id, prior, deadline })
+      const ref = {
+        id,
+        runId: 'turn-' + id,
+        threadId: 't3',
+        projectId: 'project',
+        link: 'https://app.t3.codes/threads/test/t3',
+      }
+      await options.onStarted(ref)
+      if (calls.length === 1) throw Error('runner restart')
+      if (resume) return { ...answer('continue'), ref }
+      return { ...answer('done', 'Final synthesis', ''), ref }
+    },
+  }
+  await assert.rejects(f.step(), /runner restart/)
+  assert.equal(f.data().tasks[0].status, 'running')
+  assert.equal(f.data().runs[0].harness, 'T3 MCP')
+  assert.equal(await f.step(), 'completed')
+  assert.equal(calls.length, 3)
+  assert.equal(calls[1].id, calls[0].id)
+  assert.equal(calls[1].resume, true)
+  assert.equal(calls[2].prior.threadId, 't3')
+  assert.equal(calls[2].deadline, calls[0].deadline)
+  assert.equal(f.data().runs.length, 2)
+  assert.equal(
+    f.data().events.filter((e) => e.text.startsWith('T3 turn')).length,
+    2,
+  )
+})
+test('T3 requires interrupt support before claiming, and confirmed stop before closing', async () => {
+  const f = timedFixture(async () => assert.fail('no fallback'))
+  f.adapter.t3 = {
+    ready: async () => {
+      throw Error('needs authorization')
+    },
+  }
+  await assert.rejects(f.step(), /authorization/)
+  assert.equal(f.data().runs.length, 0)
+  f.adapter.t3 = {
+    ready: async () => {},
+    clear: () => {},
+    round: async () => {
+      throw Error('stop unconfirmed')
+    },
+  }
+  await assert.rejects(f.step(), /unconfirmed/)
+  f.data().runs[0].started_at = new Date(Date.now() - 610000).toISOString()
+  await assert.rejects(f.step(), /unconfirmed/)
+  assert.equal(f.data().tasks[0].status, 'running')
+  f.adapter.t3.round = async () => ({ reason: 'timeout' })
+  assert.equal(await f.step(), 'completed')
+  assert.equal(f.data().runs[0].status, 'interrupted')
+})
